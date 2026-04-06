@@ -1,26 +1,383 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "UthmanicHafs";
+  src:
+    url("https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2")
+      format("woff2"),
+    url("https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.ttf")
+      format("truetype");
+  font-display: swap;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #efe6d4;
+  --foreground: #2f2518;
+  --paper: #f9f2e4;
+  --paper-strong: #fffaf1;
+  --paper-border: rgba(116, 92, 52, 0.18);
+  --paper-shadow: 0 24px 80px rgba(76, 56, 29, 0.16);
+  --ink-soft: #75624a;
+  --accent: #8f6c3a;
+  --accent-strong: #6d4f26;
+  --accent-soft: #d6b060;
+  --success: #365d48;
+  --danger: #8f493d;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: var(--paper);
+  --color-paper-strong: var(--paper-strong);
+  --color-paper-border: var(--paper-border);
+  --color-ink-soft: var(--ink-soft);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-ui);
+  --font-display: var(--font-display);
+  --font-arabic: var(--font-arabic);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background:
+    radial-gradient(circle at top, rgba(255, 255, 255, 0.72), transparent 42%),
+    radial-gradient(circle at 50% 25%, rgba(216, 188, 134, 0.15), transparent 44%),
+    linear-gradient(180deg, #f6eedc 0%, #efe4ce 38%, #eadcc2 100%);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background:
+    radial-gradient(circle at top, rgba(255, 255, 255, 0.62), transparent 34rem),
+    radial-gradient(circle at 50% 20%, rgba(214, 186, 130, 0.1), transparent 30rem),
+    linear-gradient(180deg, #f6eedc 0%, #efe4ce 38%, #eadcc2 100%);
+  font-family: var(--font-ui), sans-serif;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  cursor: pointer;
+}
+
+::selection {
+  background: rgba(143, 108, 58, 0.22);
+}
+
+.reader-surface {
+  background:
+    radial-gradient(circle at top, rgba(255, 255, 255, 0.8), transparent 28%),
+    radial-gradient(circle at bottom, rgba(194, 160, 102, 0.08), transparent 32%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.68), transparent 10rem),
+    linear-gradient(180deg, #fbf5e8 0%, #f4ead7 100%);
+  border: 1px solid var(--paper-border);
+  box-shadow: var(--paper-shadow);
+}
+
+.reader-toolbar-shell {
+  background:
+    linear-gradient(180deg, rgba(252, 247, 236, 0.88), rgba(247, 238, 221, 0.76)),
+    radial-gradient(circle at top, rgba(255, 255, 255, 0.56), transparent 42%);
+  border: 1px solid rgba(166, 132, 76, 0.16);
+  box-shadow:
+    0 18px 45px rgba(82, 60, 29, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+.mushaf-page {
+  background-image:
+    radial-gradient(circle at 12% 16%, rgba(196, 156, 92, 0.14), transparent 14%),
+    radial-gradient(circle at 88% 16%, rgba(196, 156, 92, 0.14), transparent 14%),
+    radial-gradient(circle at 14% 88%, rgba(196, 156, 92, 0.1), transparent 12%),
+    radial-gradient(circle at 86% 88%, rgba(196, 156, 92, 0.1), transparent 12%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.58), transparent 10rem),
+    linear-gradient(180deg, #fcf7ec 0%, #f4ead7 100%);
+}
+
+.mushaf-corner {
+  position: absolute;
+  top: 18px;
+  width: 82px;
+  height: 46px;
+  pointer-events: none;
+  opacity: 0.6;
+  background:
+    linear-gradient(145deg, transparent 16px, rgba(154, 118, 64, 0.18) 16px, rgba(154, 118, 64, 0.18) 18px, transparent 18px),
+    radial-gradient(circle at 15px 15px, rgba(205, 170, 105, 0.46), transparent 18px),
+    radial-gradient(circle at 52px 22px, rgba(205, 170, 105, 0.34), transparent 22px);
+}
+
+.mushaf-corner--left {
+  left: 14px;
+}
+
+.mushaf-corner--right {
+  right: 14px;
+  transform: scaleX(-1);
+}
+
+.mushaf-basmala {
+  position: relative;
+  text-align: center;
+  padding-top: 0.35rem;
+}
+
+.mushaf-basmala__line {
+  position: absolute;
+  top: 1.1rem;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background:
+    linear-gradient(90deg, transparent 0%, rgba(122, 88, 36, 0.88) 14%, rgba(122, 88, 36, 0.88) 86%, transparent 100%);
+  opacity: 0.72;
+}
+
+.mushaf-basmala__inner {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 1.15rem;
+  background: linear-gradient(180deg, rgba(249, 242, 228, 0.96), rgba(249, 242, 228, 0.84));
+}
+
+.mushaf-basmala__arabic {
+  font-family: "UthmanicHafs", var(--font-arabic), serif;
+  font-size: clamp(1.85rem, 5.2vw, 2.45rem);
+  line-height: 1;
+  color: #2b2117;
+}
+
+.mushaf-basmala__translation {
+  margin-top: 0.8rem;
+  font-family: var(--font-display), serif;
+  font-size: 0.9rem;
+  color: rgba(87, 67, 44, 0.88);
+}
+
+.mushaf-line {
+  position: relative;
+  padding-inline: 0.4rem;
+  padding-block: 0.22rem 0.42rem;
+}
+
+.mushaf-line::before {
+  content: "";
+  position: absolute;
+  left: 0.4rem;
+  right: 0.4rem;
+  bottom: -0.06rem;
+  height: 1px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(169, 135, 78, 0.26) 0 1px,
+      transparent 1px 5px
+    );
+}
+
+.mushaf-word {
+  flex: 0 1 auto;
+}
+
+.mushaf-arabic {
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  white-space: nowrap;
+}
+
+.mushaf-arabic--tajweed .tajweed-rule {
+  display: inline;
+}
+
+/* L'API expose les classes tajweed mais pas une palette CSS officielle prête à l'emploi.
+   On applique ici une palette proche des mushafs tajweed courants, facilement ajustable. */
+.mushaf-arabic--tajweed .tajweed-ham_wasl {
+  color: #8f8f8f;
+}
+
+.mushaf-arabic--tajweed .tajweed-laam_shamsiyah {
+  color: #b06d12;
+}
+
+.mushaf-arabic--tajweed .tajweed-madda_normal {
+  color: #2857c5;
+}
+
+.mushaf-arabic--tajweed .tajweed-madda_permissible {
+  color: #1f7ea8;
+}
+
+.mushaf-arabic--tajweed .tajweed-madda_necessary {
+  color: #2142a8;
+}
+
+.mushaf-arabic--tajweed .tajweed-madda_obligatory {
+  color: #146c97;
+}
+
+.mushaf-arabic--tajweed .tajweed-ghunnah,
+.mushaf-arabic--tajweed .tajweed-idgham_ghunnah,
+.mushaf-arabic--tajweed .tajweed-idgham_shafawi {
+  color: #2f8a45;
+}
+
+.mushaf-arabic--tajweed .tajweed-ikhfa,
+.mushaf-arabic--tajweed .tajweed-ikhfa_shafawi {
+  color: #bf3a2c;
+}
+
+.mushaf-arabic--tajweed .tajweed-iqlab {
+  color: #8f4db5;
+}
+
+.mushaf-arabic--tajweed .tajweed-qalqalah {
+  color: #c35616;
+}
+
+.mushaf-arabic--tajweed .tajweed-idgham_no_ghunnah,
+.mushaf-arabic--tajweed .tajweed-idgham_mutajanisayn,
+.mushaf-arabic--tajweed .tajweed-idgham_mutaqaribayn {
+  color: #0f7f6c;
+}
+
+.mushaf-arabic--tajweed .tajweed-silent {
+  color: #6f6f6f;
+}
+
+.ayah-medallion {
+  position: relative;
+  display: inline-flex;
+  width: 2.1rem;
+  height: 2.1rem;
+  align-items: center;
+  justify-content: center;
+  color: #5d4416;
+  flex: 0 0 auto;
+}
+
+.ayah-medallion::before,
+.ayah-medallion::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+}
+
+.ayah-medallion::before {
+  background:
+    radial-gradient(circle at center, rgba(255, 248, 225, 0.92) 42%, transparent 43%),
+    radial-gradient(circle at center, transparent 48%, rgba(202, 163, 73, 0.95) 49%, rgba(202, 163, 73, 0.95) 57%, transparent 58%),
+    conic-gradient(
+      from 0deg,
+      rgba(202, 163, 73, 0.96) 0deg 18deg,
+      transparent 18deg 45deg,
+      rgba(202, 163, 73, 0.96) 45deg 63deg,
+      transparent 63deg 90deg,
+      rgba(202, 163, 73, 0.96) 90deg 108deg,
+      transparent 108deg 135deg,
+      rgba(202, 163, 73, 0.96) 135deg 153deg,
+      transparent 153deg 180deg,
+      rgba(202, 163, 73, 0.96) 180deg 198deg,
+      transparent 198deg 225deg,
+      rgba(202, 163, 73, 0.96) 225deg 243deg,
+      transparent 243deg 270deg,
+      rgba(202, 163, 73, 0.96) 270deg 288deg,
+      transparent 288deg 315deg,
+      rgba(202, 163, 73, 0.96) 315deg 333deg,
+      transparent 333deg 360deg
+    );
+  transform: rotate(9deg);
+  filter: drop-shadow(0 1px 0 rgba(98, 69, 19, 0.18));
+}
+
+.ayah-medallion::after {
+  inset: 0.3rem;
+  border: 1px solid rgba(166, 124, 39, 0.72);
+  background: rgba(255, 251, 237, 0.92);
+}
+
+.ayah-medallion__inner {
+  position: relative;
+  z-index: 1;
+  font-family: "UthmanicHafs", var(--font-arabic), serif;
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.mushaf-reader-shell {
+  filter: saturate(0.97);
+}
+
+.reader-enter-next {
+  animation: reader-enter-next 260ms cubic-bezier(0.2, 0.7, 0.1, 1) both;
+}
+
+.reader-enter-prev {
+  animation: reader-enter-prev 260ms cubic-bezier(0.2, 0.7, 0.1, 1) both;
+}
+
+.reader-shimmer {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.18) 0%,
+      rgba(255, 255, 255, 0.66) 38%,
+      rgba(255, 255, 255, 0.18) 100%
+    ),
+    #e8dcc2;
+  background-size: 220% 100%;
+  animation: reader-shimmer 1.25s linear infinite;
+}
+
+@keyframes reader-enter-next {
+  from {
+    opacity: 0;
+    transform: translate3d(24px, 12px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes reader-enter-prev {
+  from {
+    opacity: 0;
+    transform: translate3d(-24px, 12px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes reader-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reader-enter-next,
+  .reader-enter-prev,
+  .reader-shimmer {
+    animation: none;
+  }
 }
