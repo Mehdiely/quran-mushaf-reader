@@ -38,28 +38,32 @@ export function QuranLine({
 
   return (
     <div
-      className={`mushaf-line w-full px-1 ${
+      className={`mushaf-line w-full ${
         displayMode === "classic" ? "mushaf-line--classic" : ""
       }`}
       style={{
         minHeight:
           displayMode === "classic"
-            ? `calc(${zoom.lineMinHeight} - 0.35rem)`
+            ? `calc(${zoom.lineMinHeight} - 1.2rem)`
             : `calc(${zoom.lineMinHeight} + 1.15rem)`,
       }}
       data-line-number={line.lineNumber}
     >
       <div
         dir="rtl"
-        className="flex w-full flex-wrap items-start justify-start content-start"
+        className={`flex w-full flex-wrap content-start ${
+          displayMode === "classic"
+            ? "items-end justify-start"
+            : "items-start justify-start"
+        }`}
         style={{
           columnGap:
             displayMode === "classic"
-              ? `calc(${zoom.wordGap} * 0.12)`
+              ? `calc(${zoom.wordGap} * 0.01)`
               : `calc(${zoom.wordGap} * 0.9 + 0.2rem)`,
           rowGap:
             displayMode === "classic"
-              ? `calc(${zoom.wordGap} * 0.5)`
+              ? `calc(${zoom.wordGap} * 0.16)`
               : `calc(${zoom.wordGap} * 1.65 + 0.3rem)`,
         }}
       >

@@ -22,54 +22,66 @@ import {
 const ZOOM_PRESETS: ReaderZoomPreset[] = [
   {
     index: 0,
-    label: "compact",
-    arabicFontSize: "1.52rem",
-    translationFontSize: "0.6rem",
-    verseTranslationSize: "0.92rem",
-    lineGap: "0.85rem",
-    wordGap: "0.28rem",
-    pagePadding: "1.05rem",
-    lineMinHeight: "4.15rem",
-    translationMinHeight: "1.45rem",
+    label: "mushaf fin",
+    arabicFontSize: "1.34rem",
+    translationFontSize: "0.56rem",
+    verseTranslationSize: "0.9rem",
+    lineGap: "0.76rem",
+    wordGap: "0.22rem",
+    pagePadding: "0.98rem",
+    lineMinHeight: "3.7rem",
+    translationMinHeight: "1.28rem",
   },
   {
     index: 1,
+    label: "compact",
+    arabicFontSize: "1.52rem",
+    translationFontSize: "0.6rem",
+    verseTranslationSize: "0.94rem",
+    lineGap: "0.88rem",
+    wordGap: "0.28rem",
+    pagePadding: "1.06rem",
+    lineMinHeight: "4.05rem",
+    translationMinHeight: "1.42rem",
+  },
+  {
+    index: 2,
     label: "souple",
     arabicFontSize: "1.72rem",
     translationFontSize: "0.64rem",
     verseTranslationSize: "0.98rem",
     lineGap: "0.98rem",
     wordGap: "0.34rem",
-    pagePadding: "1.15rem",
-    lineMinHeight: "4.45rem",
-    translationMinHeight: "1.58rem",
+    pagePadding: "1.14rem",
+    lineMinHeight: "4.42rem",
+    translationMinHeight: "1.56rem",
   },
   {
-    index: 2,
+    index: 3,
     label: "équilibré",
     arabicFontSize: "1.92rem",
     translationFontSize: "0.68rem",
     verseTranslationSize: "1rem",
-    lineGap: "1.1rem",
-    wordGap: "0.38rem",
+    lineGap: "1.08rem",
+    wordGap: "0.4rem",
     pagePadding: "1.22rem",
     lineMinHeight: "4.8rem",
     translationMinHeight: "1.72rem",
   },
   {
-    index: 3,
+    index: 4,
     label: "lecture",
-    arabicFontSize: "2.16rem",
+    arabicFontSize: "2.12rem",
     translationFontSize: "0.74rem",
     verseTranslationSize: "1.04rem",
-    lineGap: "1.22rem",
-    wordGap: "0.46rem",
-    pagePadding: "1.34rem",
-    lineMinHeight: "5.2rem",
+    lineGap: "1.2rem",
+    wordGap: "0.48rem",
+    pagePadding: "1.32rem",
+    lineMinHeight: "5.18rem",
     translationMinHeight: "1.92rem",
   },
   {
-    index: 4,
+    index: 5,
     label: "ample",
     arabicFontSize: "2.38rem",
     translationFontSize: "0.8rem",
@@ -80,12 +92,23 @@ const ZOOM_PRESETS: ReaderZoomPreset[] = [
     lineMinHeight: "5.65rem",
     translationMinHeight: "2.12rem",
   },
+  {
+    index: 6,
+    label: "très ample",
+    arabicFontSize: "2.62rem",
+    translationFontSize: "0.86rem",
+    verseTranslationSize: "1.12rem",
+    lineGap: "1.52rem",
+    wordGap: "0.66rem",
+    pagePadding: "1.58rem",
+    lineMinHeight: "6.1rem",
+    translationMinHeight: "2.32rem",
+  },
 ];
 
 type ReaderStorage = {
   page?: number;
   zoomIndex?: number;
-  displayMode?: ReaderDisplayMode;
 };
 
 type QuranReaderProps = {
@@ -144,7 +167,7 @@ export function QuranReader({
   initialPageData,
   navigationData,
 }: QuranReaderProps) {
-  const [displayMode, setDisplayMode] = useState<ReaderDisplayMode>("guided");
+  const [displayMode, setDisplayMode] = useState<ReaderDisplayMode>("classic");
   const totalPages = navigationData?.totalPages ?? READER_MAX_PAGE;
   const [selectedPage, setSelectedPage] = useState(
     initialPageData?.page ?? READER_DEFAULT_PAGE,
@@ -180,13 +203,6 @@ export function QuranReader({
         setZoomIndex(clampZoomIndex(storedState.zoomIndex));
       }
 
-      if (
-        storedState.displayMode === "guided" ||
-        storedState.displayMode === "classic"
-      ) {
-        setDisplayMode(storedState.displayMode);
-      }
-
       if (typeof storedState.page === "number") {
         const storedPage = clampPage(storedState.page, totalPages);
         const initialPage = initialPageData?.page ?? READER_DEFAULT_PAGE;
@@ -217,9 +233,8 @@ export function QuranReader({
     writeStorage({
       page: pageData?.page ?? READER_DEFAULT_PAGE,
       zoomIndex,
-      displayMode,
     });
-  }, [displayMode, hasHydrated, pageData?.page, zoomIndex]);
+  }, [hasHydrated, pageData?.page, zoomIndex]);
 
   useEffect(() => {
     const shouldFetch = !hasPageData || loadedPage !== selectedPage;

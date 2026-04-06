@@ -24,6 +24,7 @@ export function QuranPage({
   pageFontFamily,
   useQcfGlyphs,
 }: QuranPageProps) {
+  const isClassic = displayMode === "classic";
   const firstVerse = pageData.verses[0] ?? null;
   const firstSurahNumber = Number.parseInt(
     firstVerse?.verseKey.split(":")[0] ?? "",
@@ -35,14 +36,18 @@ export function QuranPage({
     Number.isInteger(firstSurahNumber) &&
     firstSurahNumber !== 9 &&
     !firstVerseContainsBasmala;
-  const pageMinHeight = Math.max(
-    150,
-    102 + pageData.lines.length * 4 + zoom.index * 10,
-  );
+  const pageMinHeight = isClassic
+    ? Math.max(124, 98 + pageData.lines.length * 3.15 + zoom.index * 5.5)
+    : Math.max(150, 102 + pageData.lines.length * 4 + zoom.index * 10);
+  const lineStackMinHeight = isClassic
+    ? `calc(${pageMinHeight}svh - 8.2rem)`
+    : undefined;
 
   return (
     <section
-      className={`reader-surface mushaf-page relative overflow-hidden rounded-[0.9rem] ${motionClass}`}
+      className={`reader-surface mushaf-page relative overflow-hidden rounded-[0.9rem] ${motionClass} ${
+        isClassic ? "mushaf-page--classic" : ""
+      }`}
       style={{ minHeight: `${pageMinHeight}svh` }}
     >
       <div className="mushaf-corner mushaf-corner--left" />
@@ -53,15 +58,31 @@ export function QuranPage({
       <div
         className="relative"
         style={{
-          padding: zoom.pagePadding,
+          paddingBlock: isClassic
+            ? `calc(${zoom.pagePadding} * 0.82)`
+            : zoom.pagePadding,
+          paddingInline: isClassic
+            ? `calc(${zoom.pagePadding} * 0.55)`
+            : zoom.pagePadding,
           minHeight: `calc(${pageMinHeight}svh - 2rem)`,
         }}
       >
-        <div className="mb-3 flex items-center justify-center gap-3">
-          <div className="text-[0.68rem] uppercase tracking-[0.32em] text-ink-soft/70">
-            Mushaf
+        {isClassic ? (
+          <div className="mushaf-page__classic-header mb-3">
+            <div className="mushaf-page__classic-tab" aria-hidden="true" />
+            <div className="mushaf-page__classic-title">Mushaf</div>
+            <div
+              className="mushaf-page__classic-tab mushaf-page__classic-tab--right"
+              aria-hidden="true"
+            />
           </div>
-        </div>
+        ) : (
+          <div className="mb-3 flex items-center justify-center gap-3">
+            <div className="text-[0.68rem] uppercase tracking-[0.32em] text-ink-soft/70">
+              Mushaf
+            </div>
+          </div>
+        )}
 
         {shouldShowBasmala ? (
           <div className="mushaf-basmala mb-4">
@@ -82,11 +103,28 @@ export function QuranPage({
         ) : null}
 
         <div
-          className="relative rounded-[0.65rem] bg-[rgba(255,252,245,0.52)] px-2.5 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]"
+          className={`relative rounded-[0.65rem] bg-[rgba(255,252,245,0.52)] px-2.5 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] ${
+            isClassic ? "mushaf-page__inner--classic" : ""
+          }`}
+          style={
+            isClassic
+              ? {
+                  paddingBlock: `calc(${zoom.pagePadding} * 0.72)`,
+                  paddingInline: `calc(${zoom.pagePadding} * 0.42)`,
+                }
+              : undefined
+          }
         >
           <div
-            className="flex flex-col"
-            style={{ rowGap: zoom.lineGap }}
+            className={`flex flex-col ${isClassic ? "mushaf-page__lines--classic" : ""}`}
+            style={
+              isClassic
+                ? {
+                    rowGap: `calc(${zoom.lineGap} * 0.35)`,
+                    minHeight: lineStackMinHeight,
+                  }
+                : { rowGap: zoom.lineGap }
+            }
           >
             {pageData.lines.map((line) => (
               <QuranLine

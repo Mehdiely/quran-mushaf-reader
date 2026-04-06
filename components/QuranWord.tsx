@@ -43,6 +43,7 @@ export function QuranWord({
   const arabicLength = Array.from(word.arabic.replace(/\s+/g, "")).length;
   const translationLength = Array.from(word.translation ?? "").length;
   const translationAccent = getTranslationAccent(wordIndex);
+  const classicArabicFontSize = `calc(${zoom.arabicFontSize} - 0.14rem)`;
   const translationWidthRem = Math.min(
     7.8,
     Math.max(
@@ -72,7 +73,7 @@ export function QuranWord({
               lang="ar"
               dir="rtl"
               style={{
-                fontSize: zoom.arabicFontSize,
+                fontSize: classicArabicFontSize,
                 fontFamily: `"UthmanicHafs", var(--font-arabic), serif`,
               }}
               dangerouslySetInnerHTML={{ __html: word.tajweedHtml }}
@@ -83,7 +84,7 @@ export function QuranWord({
               lang="ar"
               dir="rtl"
               style={{
-                fontSize: zoom.arabicFontSize,
+                fontSize: classicArabicFontSize,
                 fontFamily: `"UthmanicHafs", var(--font-arabic), serif`,
               }}
             >
