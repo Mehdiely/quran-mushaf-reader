@@ -7,6 +7,7 @@ import { QuranPage, QuranPageSkeleton } from "@/components/QuranPage";
 import { ReaderToolbar } from "@/components/ReaderToolbar";
 import type {
   NormalizedPage,
+  ReaderDisplayMode,
   QuranNavigationData,
   ReaderZoomPreset,
 } from "@/lib/quran-types";
@@ -84,6 +85,7 @@ const ZOOM_PRESETS: ReaderZoomPreset[] = [
 type ReaderStorage = {
   page?: number;
   zoomIndex?: number;
+  displayMode?: ReaderDisplayMode;
 };
 
 type QuranReaderProps = {
@@ -142,6 +144,7 @@ export function QuranReader({
   initialPageData,
   navigationData,
 }: QuranReaderProps) {
+  const [displayMode, setDisplayMode] = useState<ReaderDisplayMode>("guided");
   const totalPages = navigationData?.totalPages ?? READER_MAX_PAGE;
   const [selectedPage, setSelectedPage] = useState(
     initialPageData?.page ?? READER_DEFAULT_PAGE,
@@ -177,6 +180,13 @@ export function QuranReader({
         setZoomIndex(clampZoomIndex(storedState.zoomIndex));
       }
 
+      if (
+        storedState.displayMode === "guided" ||
+        storedState.displayMode === "classic"
+      ) {
+        setDisplayMode(storedState.displayMode);
+      }
+
       if (typeof storedState.page === "number") {
         const storedPage = clampPage(storedState.page, totalPages);
         const initialPage = initialPageData?.page ?? READER_DEFAULT_PAGE;
@@ -207,8 +217,9 @@ export function QuranReader({
     writeStorage({
       page: pageData?.page ?? READER_DEFAULT_PAGE,
       zoomIndex,
+      displayMode,
     });
-  }, [hasHydrated, pageData?.page, zoomIndex]);
+  }, [displayMode, hasHydrated, pageData?.page, zoomIndex]);
 
   useEffect(() => {
     const shouldFetch = !hasPageData || loadedPage !== selectedPage;
@@ -487,6 +498,7 @@ export function QuranReader({
       <ReaderToolbar
         page={selectedPage}
         totalPages={totalPages}
+        displayMode={displayMode}
         canGoPrevious={selectedPage > READER_MIN_PAGE}
         canGoNext={selectedPage < totalPages}
         canZoomOut={zoom.index > 0}
@@ -500,6 +512,7 @@ export function QuranReader({
         onZoomOut={() => setZoomIndex((current) => clampZoomIndex(current - 1))}
         onZoomIn={() => setZoomIndex((current) => clampZoomIndex(current + 1))}
         onZoomReset={() => setZoomIndex(DEFAULT_ZOOM_INDEX)}
+        onDisplayModeChange={setDisplayMode}
         onJumpToPage={(page) => goToPage(page)}
         onJumpToVerse={(verseKey) => {
           const targetPage = navigationData?.verseToPage[verseKey];
@@ -541,6 +554,7 @@ export function QuranReader({
           {pageData ? (
             <QuranPage
               pageData={pageData}
+              displayMode={displayMode}
               zoom={zoom}
               isFetching={isFetching && visiblePage !== selectedPage}
               motionClass={motionClass}

@@ -1,8 +1,13 @@
 import { QuranLine } from "@/components/QuranLine";
-import type { NormalizedPage, ReaderZoomPreset } from "@/lib/quran-types";
+import type {
+  NormalizedPage,
+  ReaderDisplayMode,
+  ReaderZoomPreset,
+} from "@/lib/quran-types";
 
 type QuranPageProps = {
   pageData: NormalizedPage;
+  displayMode: ReaderDisplayMode;
   zoom: ReaderZoomPreset;
   isFetching: boolean;
   motionClass: string;
@@ -12,6 +17,7 @@ type QuranPageProps = {
 
 export function QuranPage({
   pageData,
+  displayMode,
   zoom,
   isFetching,
   motionClass,
@@ -84,8 +90,9 @@ export function QuranPage({
           >
             {pageData.lines.map((line) => (
               <QuranLine
-                key={line.lineNumber}
+                key={`${pageData.page}-${displayMode}-${line.lineNumber}`}
                 line={line}
+                displayMode={displayMode}
                 zoom={zoom}
                 pageFontFamily={pageFontFamily}
                 useQcfGlyphs={useQcfGlyphs}

@@ -135,6 +135,8 @@ export type ReaderZoomPreset = {
   translationMinHeight: string;
 };
 
+export type ReaderDisplayMode = "guided" | "classic";
+
 export type FrenchWbwFallbackWord = {
   arabic: string;
   translation: string | null;

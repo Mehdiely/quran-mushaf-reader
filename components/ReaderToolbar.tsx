@@ -8,11 +8,15 @@ import {
 } from "react";
 
 import { TAJWEED_LEGEND_ITEMS } from "@/lib/tajweed";
-import type { QuranNavigationData } from "@/lib/quran-types";
+import type {
+  QuranNavigationData,
+  ReaderDisplayMode,
+} from "@/lib/quran-types";
 
 type ReaderToolbarProps = {
   page: number;
   totalPages: number;
+  displayMode: ReaderDisplayMode;
   canGoPrevious: boolean;
   canGoNext: boolean;
   canZoomOut: boolean;
@@ -26,6 +30,7 @@ type ReaderToolbarProps = {
   onZoomOut: () => void;
   onZoomIn: () => void;
   onZoomReset: () => void;
+  onDisplayModeChange: (mode: ReaderDisplayMode) => void;
   onJumpToPage: (page: number) => void;
   onJumpToVerse: (verseKey: string) => void;
 };
@@ -54,6 +59,7 @@ function ToolbarButton({
 export function ReaderToolbar({
   page,
   totalPages,
+  displayMode,
   canGoPrevious,
   canGoNext,
   canZoomOut,
@@ -67,6 +73,7 @@ export function ReaderToolbar({
   onZoomOut,
   onZoomIn,
   onZoomReset,
+  onDisplayModeChange,
   onJumpToPage,
   onJumpToVerse,
 }: ReaderToolbarProps) {
@@ -160,11 +167,11 @@ export function ReaderToolbar({
   };
 
   return (
-    <div className="sticky top-0 z-20 mx-auto w-full max-w-[34rem] px-3 pt-3 sm:px-4">
+    <div className="pointer-events-none sticky top-0 z-20 mx-auto w-full max-w-[34rem] px-3 pt-3 sm:px-4">
       <div
         className={`reader-toolbar-shell rounded-[1.25rem] px-3.5 py-3 backdrop-blur-md transition-all duration-300 ease-out ${
           isVisible
-            ? "translate-y-0 opacity-100"
+            ? "pointer-events-auto translate-y-0 opacity-100"
             : "pointer-events-none -translate-y-5 opacity-0"
         }`}
       >
@@ -208,6 +215,33 @@ export function ReaderToolbar({
         </div>
 
         <div className="mt-3 flex flex-wrap items-center gap-2.5">
+          <div className="reader-mode-switch inline-flex items-center gap-1 rounded-full p-1">
+            <button
+              type="button"
+              onClick={() => onDisplayModeChange("classic")}
+              className={`reader-mode-switch__button ${
+                displayMode === "classic" ? "reader-mode-switch__button--active" : ""
+              }`}
+            >
+              <span aria-hidden="true" className="reader-mode-switch__icon">
+                •
+              </span>
+              Coran classique
+            </button>
+            <button
+              type="button"
+              onClick={() => onDisplayModeChange("guided")}
+              className={`reader-mode-switch__button ${
+                displayMode === "guided" ? "reader-mode-switch__button--active" : ""
+              }`}
+            >
+              <span aria-hidden="true" className="reader-mode-switch__icon">
+                ✦
+              </span>
+              Lecture guidée
+            </button>
+          </div>
+
           <ToolbarButton disabled={!canGoPrevious} onClick={onPrevious}>
             Préc.
           </ToolbarButton>
