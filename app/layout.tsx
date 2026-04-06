@@ -4,6 +4,8 @@ import {
   DM_Sans,
   Noto_Naskh_Arabic,
 } from "next/font/google";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_SHORT_NAME } from "@/lib/site";
 import "./globals.css";
 
 const uiFont = DM_Sans({
@@ -27,9 +29,25 @@ const arabicFont = Noto_Naskh_Arabic({
 });
 
 export const metadata: Metadata = {
-  title: "Lecteur Mushaf Mobile",
-  description:
-    "Lecteur du Coran mobile-first inspiré du mushaf, avec rendu page par page et mot à mot en français.",
+  title: {
+    default: SITE_NAME,
+    template: `%s • ${SITE_SHORT_NAME}`,
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: SITE_SHORT_NAME,
+  },
+  formatDetection: {
+    telephone: false,
+  },
+  icons: {
+    icon: "/icon",
+    apple: "/apple-icon",
+  },
 };
 
 export default function RootLayout({
@@ -42,7 +60,19 @@ export default function RootLayout({
       lang="fr"
       className={`${uiFont.variable} ${displayFont.variable} ${arabicFont.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="relative min-h-full overflow-x-hidden">
+        <div className="app-ambience" aria-hidden="true">
+          <div className="app-ambience__orb app-ambience__orb--teal" />
+          <div className="app-ambience__orb app-ambience__orb--gold" />
+          <div className="app-ambience__orb app-ambience__orb--rose" />
+          <div className="app-ambience__mesh" />
+        </div>
+
+        <div className="relative z-10 flex min-h-full flex-col">
+          {children}
+          <SiteFooter />
+        </div>
+      </body>
     </html>
   );
 }

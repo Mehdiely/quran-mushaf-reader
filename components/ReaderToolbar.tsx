@@ -49,7 +49,7 @@ function ToolbarButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="rounded-full border border-[rgba(166,132,76,0.14)] bg-[rgba(255,251,242,0.82)] px-3.5 py-2 text-[0.8rem] font-medium text-foreground shadow-[0_8px_24px_rgba(92,68,34,0.08)] backdrop-blur-sm transition hover:-translate-y-px hover:border-accent/50 hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
+      className="reader-toolbar-button rounded-full border border-[rgba(166,132,76,0.14)] bg-[rgba(255,251,242,0.82)] px-3.5 py-2 text-[0.8rem] font-medium text-foreground shadow-[0_8px_24px_rgba(92,68,34,0.08)] backdrop-blur-sm transition hover:-translate-y-px hover:border-accent/50 hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
     >
       {children}
     </button>
@@ -179,7 +179,7 @@ export function ReaderToolbar({
           {hasMounted && isPageInputOpen ? (
             <form
               onSubmit={handlePageSubmit}
-              className="flex items-center gap-2 rounded-full border border-[rgba(166,132,76,0.14)] bg-[rgba(255,251,242,0.76)] px-3 py-1.5 text-[0.68rem] uppercase tracking-[0.18em] text-ink-soft shadow-[inset_0_1px_0_rgba(255,255,255,0.72)]"
+              className="reader-toolbar-badge flex items-center gap-2 rounded-full border border-[rgba(166,132,76,0.14)] bg-[rgba(255,251,242,0.76)] px-3 py-1.5 text-[0.68rem] uppercase tracking-[0.18em] text-ink-soft shadow-[inset_0_1px_0_rgba(255,255,255,0.72)]"
             >
               <span>Page</span>
               <input
@@ -199,7 +199,7 @@ export function ReaderToolbar({
             <button
               type="button"
               onClick={handlePageButtonClick}
-              className="rounded-full border border-[rgba(166,132,76,0.14)] bg-[rgba(255,251,242,0.76)] px-3 py-1.5 text-[0.68rem] uppercase tracking-[0.2em] text-ink-soft shadow-[inset_0_1px_0_rgba(255,255,255,0.72)] transition hover:border-accent/45 hover:text-accent"
+              className="reader-toolbar-badge rounded-full border border-[rgba(166,132,76,0.14)] bg-[rgba(255,251,242,0.76)] px-3 py-1.5 text-[0.68rem] uppercase tracking-[0.2em] text-ink-soft shadow-[inset_0_1px_0_rgba(255,255,255,0.72)] transition hover:border-accent/45 hover:text-accent"
             >
               Page {page}/{totalPages}
             </button>
@@ -272,7 +272,7 @@ export function ReaderToolbar({
                   setSelectedVerseNumber(1);
                   onJumpToVerse(`${nextSurahId}:1`);
                 }}
-                className="min-w-0 rounded-full border border-[rgba(166,132,76,0.14)] bg-[rgba(255,251,242,0.82)] px-3 py-2 text-sm text-foreground shadow-[0_8px_24px_rgba(92,68,34,0.05)] outline-none transition focus:border-accent/55"
+                className="reader-toolbar-field min-w-0 rounded-full border border-[rgba(166,132,76,0.14)] bg-[rgba(255,251,242,0.82)] px-3 py-2 text-sm text-foreground shadow-[0_8px_24px_rgba(92,68,34,0.05)] outline-none transition focus:border-accent/55"
               >
                 {navigationData.surahs.map((surah) => (
                   <option key={surah.id} value={surah.id}>
@@ -295,7 +295,7 @@ export function ReaderToolbar({
 
                   onJumpToVerse(`${activeSurah.id}:${nextVerseNumber}`);
                 }}
-                className="min-w-0 rounded-full border border-[rgba(166,132,76,0.14)] bg-[rgba(255,251,242,0.82)] px-3 py-2 text-sm text-foreground shadow-[0_8px_24px_rgba(92,68,34,0.05)] outline-none transition focus:border-accent/55"
+                className="reader-toolbar-field min-w-0 rounded-full border border-[rgba(166,132,76,0.14)] bg-[rgba(255,251,242,0.82)] px-3 py-2 text-sm text-foreground shadow-[0_8px_24px_rgba(92,68,34,0.05)] outline-none transition focus:border-accent/55"
               >
                 {Array.from({ length: activeSurah?.versesCount ?? 0 }, (_, index) => (
                   <option key={index + 1} value={index + 1}>
@@ -311,7 +311,7 @@ export function ReaderToolbar({
           <button
             type="button"
             onClick={() => setIsTajweedLegendOpen((current) => !current)}
-            className="rounded-full border border-[rgba(166,132,76,0.14)] bg-[rgba(255,251,242,0.72)] px-3 py-2 text-[0.8rem] font-medium text-foreground shadow-[0_8px_24px_rgba(92,68,34,0.05)] transition hover:border-accent/55 hover:text-accent"
+            className="reader-toolbar-button rounded-full border border-[rgba(166,132,76,0.14)] bg-[rgba(255,251,242,0.72)] px-3 py-2 text-[0.8rem] font-medium text-foreground shadow-[0_8px_24px_rgba(92,68,34,0.05)] transition hover:border-accent/55 hover:text-accent"
           >
             {isTajweedLegendOpen
               ? "Masquer la légende tajweed"
