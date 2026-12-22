@@ -78,6 +78,9 @@ export type NormalizedWord = {
 };
 
 export type NormalizedLine = {
+  type?: "ayah" | "surah_name" | "basmallah";
+  centered?: boolean;
+  surahNumber?: number;
   lineNumber: number;
   words: NormalizedWord[];
 };
@@ -120,22 +123,8 @@ export type QuranNavigationData = {
   totalPages: number;
   surahs: SurahNavigation[];
   verseToPage: Record<string, number>;
+  legacyPages: number[];
 };
-
-export type ReaderZoomPreset = {
-  index: number;
-  label: string;
-  arabicFontSize: string;
-  translationFontSize: string;
-  verseTranslationSize: string;
-  lineGap: string;
-  wordGap: string;
-  pagePadding: string;
-  lineMinHeight: string;
-  translationMinHeight: string;
-};
-
-export type ReaderDisplayMode = "guided" | "classic";
 
 export type FrenchWbwFallbackWord = {
   arabic: string;

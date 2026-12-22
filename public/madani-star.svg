@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-32 -32 64 64" fill="none" stroke="#af8845" stroke-linejoin="round">
+  <path d="M0-30 9-21H21V-9L30 0 21 9V21H9L0 30-9 21H-21V9L-30 0-21-9V-21H-9Z" stroke-width="1.5"/>
+  <path d="M0-24 17-17 24 0 17 17 0 24-17 17-24 0-17-17Z"/>
+  <g id="pair">
+    <path d="M0-22Q12-10 0 0-12-10 0-22ZM0 22Q12 10 0 0-12 10 0 22Z" fill="#418779" fill-opacity=".72"/>
+  </g>
+  <use href="#pair" transform="rotate(45)"/>
+  <use href="#pair" transform="rotate(90)"/>
+  <use href="#pair" transform="rotate(135)"/>
+  <circle r="5" fill="#c59d58"/>
+  <circle r="2" fill="#fff5cd"/>
+</svg>

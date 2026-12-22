@@ -14,4 +14,3 @@ export const READER_MAX_PAGE = parsePublicInt(
   604,
 );
 export const READER_DEFAULT_PAGE = READER_MIN_PAGE;
-export const DEFAULT_ZOOM_INDEX = 2;

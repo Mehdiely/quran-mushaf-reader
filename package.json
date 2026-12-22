@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "quran:check": "node --experimental-strip-types scripts/check-madani.mts",
     "quran:sync-data": "node --experimental-strip-types scripts/sync-local-quran-data.mts"
   },
   "dependencies": {

@@ -6,7 +6,9 @@ import {
 } from "next/font/google";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_SHORT_NAME } from "@/lib/site";
+import { themeInitScript } from "@/lib/theme";
 import "./globals.css";
+import "./reader.css";
 
 const uiFont = DM_Sans({
   variable: "--font-ui",
@@ -58,8 +60,12 @@ export default function RootLayout({
   return (
     <html
       lang="fr"
+      suppressHydrationWarning
       className={`${uiFont.variable} ${displayFont.variable} ${arabicFont.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className="relative min-h-full overflow-x-hidden">
         <div className="app-ambience" aria-hidden="true">
           <div className="app-ambience__orb app-ambience__orb--teal" />

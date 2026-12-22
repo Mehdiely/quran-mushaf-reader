@@ -1,180 +1,155 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { QuranLine } from "@/components/QuranLine";
-import type {
-  NormalizedPage,
-  ReaderDisplayMode,
-  ReaderZoomPreset,
-} from "@/lib/quran-types";
+import type { NormalizedPage, NormalizedWord, SurahNavigation } from "@/lib/quran-types";
 
 type QuranPageProps = {
   pageData: NormalizedPage;
-  displayMode: ReaderDisplayMode;
-  zoom: ReaderZoomPreset;
-  isFetching: boolean;
-  motionClass: string;
-  pageFontFamily: string | null;
-  useQcfGlyphs: boolean;
+  surahs: SurahNavigation[];
+  zoom: number;
+  hideFrench: boolean;
 };
 
-export function QuranPage({
-  pageData,
-  displayMode,
-  zoom,
-  isFetching,
-  motionClass,
-  pageFontFamily,
-  useQcfGlyphs,
-}: QuranPageProps) {
-  const isClassic = displayMode === "classic";
-  const firstVerse = pageData.verses[0] ?? null;
-  const firstSurahNumber = Number.parseInt(
-    firstVerse?.verseKey.split(":")[0] ?? "",
-    10,
-  );
-  const firstVerseContainsBasmala = /بِسْمِ|بسم/i.test(firstVerse?.arabic ?? "");
-  const shouldShowBasmala =
-    firstVerse?.verseNumber === 1 &&
-    Number.isInteger(firstSurahNumber) &&
-    firstSurahNumber !== 9 &&
-    !firstVerseContainsBasmala;
-  const pageMinHeight = isClassic
-    ? Math.max(124, 98 + pageData.lines.length * 3.15 + zoom.index * 5.5)
-    : Math.max(150, 102 + pageData.lines.length * 4 + zoom.index * 10);
-  const lineStackMinHeight = isClassic
-    ? `calc(${pageMinHeight}svh - 8.2rem)`
-    : undefined;
+// Mesurer uniquement l'encre arabe à sa largeur naturelle. Ni les traductions,
+// ni la fiche ouverte ne participent au calcul des largeurs de la ligne.
+function fitLines(sheet: HTMLElement) {
+  const measurements = Array.from(sheet.querySelectorAll<HTMLElement>(".mushaf-line"), (row) => {
+    const ink = Array.from(row.querySelectorAll<HTMLElement>(".word-ink"));
+    const widths = ink.map((span) => parseFloat(getComputedStyle(span).width));
+    const total = widths.reduce((sum, width) => sum + width, 0);
+    const ratio = row.getBoundingClientRect().width / total;
+    const gloss = parseFloat(getComputedStyle(row.querySelector(".word-gloss") ?? row).fontSize);
+    const fit = row.dataset.centered ? Math.min(ratio, 1.04) : ratio;
+    return { row, ink, widths, total, fit, gloss };
+  });
 
+  for (const { row, ink, widths, total, fit, gloss } of measurements) {
+    if (!total || !fit) continue;
+    row.style.setProperty("--fit", String(fit));
+    ink.forEach((span, i) => {
+      const slot = span.parentElement!;
+      const width = widths[i] * fit;
+      slot.style.setProperty("--slot", `${width}px`);
+      const translation = slot.querySelector(".word-gloss")?.textContent;
+      if (translation) {
+        slot.toggleAttribute("data-compact", width < 3.2 * gloss);
+        slot.toggleAttribute("data-shortcut", width < 1.85 * gloss && translation.length > 2);
+      }
+    });
+  }
+}
+
+function ChapterHeading({ surah }: { surah?: SurahNavigation }) {
   return (
-    <section
-      className={`reader-surface mushaf-page relative overflow-hidden rounded-[0.9rem] ${motionClass} ${
-        isClassic ? "mushaf-page--classic" : ""
-      }`}
-      style={{ minHeight: `${pageMinHeight}svh` }}
-    >
-      <div className="mushaf-corner mushaf-corner--left" />
-      <div className="mushaf-corner mushaf-corner--right" />
-      <div className="pointer-events-none absolute inset-[12px] rounded-[1rem] border border-[rgba(166,132,76,0.32)]" />
-      <div className="pointer-events-none absolute inset-[22px] rounded-[0.8rem] border border-[rgba(166,132,76,0.16)]" />
-
-      <div
-        className="relative"
-        style={{
-          paddingBlock: isClassic
-            ? `calc(${zoom.pagePadding} * 0.82)`
-            : zoom.pagePadding,
-          paddingInline: isClassic
-            ? `calc(${zoom.pagePadding} * 0.55)`
-            : zoom.pagePadding,
-          minHeight: `calc(${pageMinHeight}svh - 2rem)`,
-        }}
-      >
-        {isClassic ? (
-          <div className="mushaf-page__classic-header mb-3">
-            <div className="mushaf-page__classic-rule" aria-hidden="true" />
-            <div className="mushaf-page__classic-title">Mushaf</div>
-            <div className="mushaf-page__classic-rule" aria-hidden="true" />
-          </div>
-        ) : (
-          <div className="mb-3 flex items-center justify-center gap-3">
-            <div className="text-[0.68rem] uppercase tracking-[0.32em] text-ink-soft/70">
-              Mushaf
-            </div>
-          </div>
-        )}
-
-        {shouldShowBasmala ? (
-          <div className="mushaf-basmala mb-4">
-            <div className="mushaf-basmala__line" />
-            <div className="mushaf-basmala__inner">
-              <span
-                className="mushaf-basmala__arabic"
-                lang="ar"
-                dir="rtl"
-              >
-                بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
-              </span>
-            </div>
-            <p className="mushaf-basmala__translation">
-              Au nom d&apos;Allah, le Tout Miséricordieux, le Très Miséricordieux
-            </p>
-          </div>
-        ) : null}
-
-        <div
-          className={`relative rounded-[0.65rem] bg-[rgba(255,252,245,0.52)] px-2.5 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] ${
-            isClassic ? "mushaf-page__inner--classic" : ""
-          }`}
-          style={
-            isClassic
-              ? {
-                  paddingBlock: `calc(${zoom.pagePadding} * 0.72)`,
-                  paddingInline: `calc(${zoom.pagePadding} * 0.42)`,
-                }
-              : undefined
-          }
-        >
-          <div
-            className={`flex flex-col ${isClassic ? "mushaf-page__lines--classic" : ""}`}
-            style={
-              isClassic
-                ? {
-                    rowGap: `calc(${zoom.lineGap} * 0.35)`,
-                    minHeight: lineStackMinHeight,
-                  }
-                : { rowGap: zoom.lineGap }
-            }
-          >
-            {pageData.lines.map((line) => (
-              <QuranLine
-                key={`${pageData.page}-${displayMode}-${line.lineNumber}`}
-                line={line}
-                displayMode={displayMode}
-                zoom={zoom}
-                pageFontFamily={pageFontFamily}
-                useQcfGlyphs={useQcfGlyphs}
-              />
-            ))}
-          </div>
-
-          {isFetching ? (
-            <div className="absolute inset-0 rounded-[0.65rem] bg-[#f8efdc]/75 backdrop-blur-[2px]" />
-          ) : null}
-        </div>
-      </div>
-    </section>
+    <h2 className="chapter-band" data-chapter={surah?.id} dir="rtl" lang="ar">
+      <span aria-hidden="true" />
+      {surah && <strong>سُورَةُ {surah.nameArabic}</strong>}
+      <span aria-hidden="true" />
+    </h2>
   );
 }
 
-export function QuranPageSkeleton({ zoom }: { zoom: ReaderZoomPreset }) {
+export function QuranPage({ pageData, surahs, zoom, hideFrench }: QuranPageProps) {
+  const [detailAbove, setDetailAbove] = useState(false);
+  const sheetRef = useRef<HTMLElement>(null);
+  const [selected, setSelected] = useState<NormalizedWord | null>(null);
+
+  useLayoutEffect(() => {
+    const sheet = sheetRef.current!;
+    const measure = () => fitLines(sheet);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(sheet);
+    document.fonts.addEventListener("loadingdone", measure);
+    return () => {
+      observer.disconnect();
+      document.fonts.removeEventListener("loadingdone", measure);
+    };
+  }, [pageData, zoom]);
+
+  useEffect(() => {
+    if (!selected) return;
+    const close = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelected(null);
+    };
+    const dismiss = (e: PointerEvent) => {
+      if (e.target instanceof Element && !e.target.closest(".mushaf-word, .word-detail")) {
+        setSelected(null);
+      }
+    };
+    document.addEventListener("keydown", close);
+    document.addEventListener("pointerdown", dismiss);
+    return () => {
+      document.removeEventListener("keydown", close);
+      document.removeEventListener("pointerdown", dismiss);
+    };
+  }, [selected]);
+
   return (
-    <section className="reader-surface mushaf-page overflow-hidden rounded-[0.9rem]">
-      <div style={{ padding: zoom.pagePadding }}>
-        <div className="mb-6 flex items-center justify-between">
-          <div className="space-y-3">
-            <div className="reader-shimmer h-8 w-32 rounded-full" />
-            <div className="reader-shimmer h-3 w-44 rounded-full" />
-          </div>
-          <div className="reader-shimmer h-8 w-24 rounded-full" />
-        </div>
-
-        <div className="mb-5 space-y-2">
-          <div className="reader-shimmer mx-auto h-10 w-52 rounded-full" />
-          <div className="reader-shimmer mx-auto h-3 w-80 max-w-[90%] rounded-full" />
-        </div>
-
-        <div className="space-y-3 rounded-[0.9rem] bg-white/35 px-3 py-4">
-          {Array.from({ length: 15 }).map((_, index) => (
-            <div
-              key={`skeleton-line-${index + 1}`}
-              className="reader-shimmer rounded-full"
-              style={{
-                height: "1.2rem",
-                width: `${88 - (index % 4) * 8}%`,
-                marginInlineStart: index % 2 === 0 ? "auto" : "0",
-              }}
-            />
-          ))}
-        </div>
+    <>
+      <div className="sheet-scroll" dir="rtl" data-zoomed={zoom > 1 || undefined}>
+        <section
+          className="madani-sheet"
+          ref={sheetRef}
+          aria-label={`Page ${pageData.page} du Mushaf Madani`}
+          style={{ width: `${zoom * 100}%` }}
+          data-opening={pageData.page <= 2 || undefined}
+          data-hide-french={hideFrench || undefined}
+        >
+          {pageData.lines.map((line) => {
+            if (line.type === "surah_name") {
+              return (
+                <div key={line.lineNumber} data-line-number={line.lineNumber}>
+                  <ChapterHeading surah={surahs.find((s) => s.id === line.surahNumber)} />
+                </div>
+              );
+            }
+            if (line.type === "basmallah") {
+              return (
+                <div key={line.lineNumber} data-line-number={line.lineNumber} className="basmala">
+                  <span lang="ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</span>
+                  <span dir="ltr" className="basmala-fr">
+                    Au nom d&apos;Allah, le Tout Miséricordieux, le Très Miséricordieux
+                  </span>
+                </div>
+              );
+            }
+            return (
+              <QuranLine
+                key={line.lineNumber}
+                line={line}
+                activeId={selected?.id}
+                onSelect={(word, element) => {
+                  setDetailAbove(element.getBoundingClientRect().top > window.innerHeight * 0.53);
+                  setSelected(selected?.id === word.id ? null : word);
+                }}
+              />
+            );
+          })}
+          <div className="folio" aria-hidden="true">{pageData.page}</div>
+        </section>
       </div>
+      {selected && (
+        <aside className="word-detail" data-above={detailAbove || undefined} aria-live="polite" aria-label="Traduction du mot">
+          <div className="word-detail__meta">
+            <span>Verset {selected.verseKey}</span>
+            <button type="button" onClick={() => setSelected(null)} aria-label="Fermer la traduction">×</button>
+          </div>
+          <div lang="ar" dir="rtl">{selected.arabic}</div>
+          <p>{selected.translation}</p>
+        </aside>
+      )}
+    </>
+  );
+}
+
+export function QuranPageSkeleton() {
+  return (
+    <section className="sheet-loading" aria-label="Chargement de la page">
+      {Array.from({ length: 15 }, (_, index) => (
+        <div key={index} className="reader-shimmer" />
+      ))}
     </section>
   );
 }

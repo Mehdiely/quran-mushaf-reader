@@ -1,17 +1,12 @@
-import { readdir, unlink } from "node:fs/promises";
-
 import {
-  getLocalPagesDirectory,
-  getLocalSourcePagesDirectory,
+  readLocalNavigationData,
   readLocalSourcePage,
   writeLocalSourcePage,
   writeLocalNavigationData,
-  writeLocalNormalizedPage,
-  writeLocalPagesManifest,
 } from "../lib/quran-local.ts";
 import {
   buildNavigationDataFromReaderPages,
-  buildReaderPagesFromSourcePages,
+  madaniPage,
 } from "../lib/reader-pages.ts";
 import {
   buildNormalizedPageFromUpstream,
@@ -38,27 +33,6 @@ const pages = Array.from(
 
 let completedCount = 0;
 
-async function getAvailablePageNumbers(directory: string) {
-  let filenames: string[] = [];
-
-  try {
-    filenames = await readdir(directory);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      return [];
-    }
-
-    throw error;
-  }
-
-  return filenames
-    .map((filename) => filename.match(/^page-(\d+)\.json$/)?.[1] ?? null)
-    .filter((value): value is string => value !== null)
-    .map((value) => Number.parseInt(value, 10))
-    .filter((value) => Number.isInteger(value))
-    .sort((left, right) => left - right);
-}
-
 async function processPage(page: number) {
   if (!forceRefresh) {
     const existingPage = await readLocalSourcePage(page);
@@ -79,62 +53,20 @@ async function processPage(page: number) {
   console.log(`[${completedCount}/${pages.length}] page ${page} synchronisée.`);
 }
 
-async function buildReaderPages() {
-  const availableSourcePages = await getAvailablePageNumbers(
-    getLocalSourcePagesDirectory(),
-  );
-  const sourcePages = [];
-
-  for (const page of availableSourcePages) {
-    const normalizedPage = await readLocalSourcePage(page);
-
-    if (!normalizedPage) {
-      continue;
-    }
-
-    sourcePages.push(normalizedPage);
+async function writeReaderIndex() {
+  const local = await readLocalNavigationData();
+  const surahs = !forceRefresh && local ? local.surahs : await fetchSurahNavigation();
+  const readerPages = [];
+  for (let page = 1; page <= 604; page++) {
+    const source = await readLocalSourcePage(page);
+    if (!source || source.page !== page) throw new Error(`Page ${page} absente ou incorrecte.`);
+    readerPages.push(madaniPage(source));
   }
-
-  return buildReaderPagesFromSourcePages(sourcePages);
-}
-
-async function clearGeneratedReaderPages() {
-  const filenames = await getAvailablePageNumbers(getLocalPagesDirectory());
-
-  await Promise.all(
-    filenames.map((page) => unlink(`${getLocalPagesDirectory()}/page-${page.toString().padStart(3, "0")}.json`)),
-  );
-}
-
-async function writeReaderPages() {
-  const surahs = await fetchSurahNavigation();
-  const readerPages = await buildReaderPages();
-
-  if (!readerPages.length) {
-    throw new Error(
-      "Aucune page lecteur n’a pu être générée à partir des données mushaf locales.",
-    );
-  }
-
-  await clearGeneratedReaderPages();
-
-  for (const readerPage of readerPages) {
-    await writeLocalNormalizedPage(readerPage.page, readerPage);
-  }
-
   const navigationData = buildNavigationDataFromReaderPages(readerPages, surahs);
-
+  if (Object.keys(navigationData.verseToPage).length !== 6236) {
+    throw new Error("Index incomplet, enregistrement annulé.");
+  }
   await writeLocalNavigationData(navigationData);
-  await writeLocalPagesManifest({
-    minPage: readerPages[0]?.page ?? 1,
-    maxPage: readerPages.at(-1)?.page ?? 1,
-    totalPages: readerPages.length,
-  });
-
-  return {
-    readerPagesCount: readerPages.length,
-    sourcePagesCount: await getAvailablePageNumbers(getLocalSourcePagesDirectory()),
-  };
 }
 
 async function run() {
@@ -157,11 +89,8 @@ async function run() {
   });
 
   await Promise.all(workers);
-  const { readerPagesCount, sourcePagesCount } = await writeReaderPages();
-
-  console.log(
-    `Synchronisation terminée. ${sourcePagesCount.length} pages mushaf sources et ${readerPagesCount} pages lecteur prêtes.`,
-  );
+  await writeReaderIndex();
+  console.log("Synchronisation terminée : 604 pages Madani prêtes.");
 }
 
 run().catch((error) => {

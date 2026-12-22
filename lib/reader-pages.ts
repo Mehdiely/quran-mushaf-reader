@@ -1,139 +1,77 @@
+import layout from "../data/madani-1405.json" with { type: "json" };
 import type {
   NormalizedLine,
   NormalizedPage,
-  NormalizedWord,
   QuranNavigationData,
   SurahNavigation,
-  VerseTranslation,
 } from "./quran-types.ts";
 
-const getSurahIdFromVerseKey = (verseKey: string) =>
-  Number.parseInt(verseKey.split(":")[0] ?? "", 10);
+// Les deux mots « بعد ما » ont un seul identifiant et une traduction commune
+// chez Quran.com, mais deux positions chez QUL. Aucune ligne ne coupe la paire.
+const doublePositions = new Set(["2:181:3:word", "8:6:4:word", "13:37:8:word"]);
 
-const cloneVerse = (verse: VerseTranslation): VerseTranslation => ({
-  ...verse,
-});
+export function madaniPage(source: NormalizedPage): NormalizedPage {
+  const { page } = source;
+  const rows = layout.pages[page - 1];
+  if (!rows) throw new Error("Page absente du Madani 1405.");
 
-const cloneWord = (
-  word: NormalizedWord,
-  nextLineNumber: number,
-): NormalizedWord => ({
-  ...word,
-  lineNumber: nextLineNumber,
-});
+  // Les anciennes lignes suivent une autre édition. Seul l'ordre des versets
+  // et des positions est commun, y compris à la jonction de deux sourates.
+  const order = new Map(source.verses.map((verse, i) => [verse.verseKey, i]));
+  const tokens = source.lines.flatMap((line) => line.words);
+  if (tokens.some((word) => !order.has(word.verseKey))) {
+    throw new Error(`Verset inattendu sur la page ${page}.`);
+  }
+  tokens.sort((a, b) =>
+    order.get(a.verseKey)! - order.get(b.verseKey)! || a.position - b.position,
+  );
 
-const buildLinesForSegment = (
-  sourcePage: NormalizedPage,
-  verseKeys: Set<string>,
-): NormalizedLine[] => {
-  const lines: NormalizedLine[] = [];
-
-  for (const sourceLine of sourcePage.lines) {
-    const words = sourceLine.words
-      .filter((word) => verseKeys.has(word.verseKey))
-      .map((word) => cloneWord(word, lines.length + 1));
-
-    if (!words.length) {
-      continue;
+  let cursor = 0;
+  const lines = rows.map((row, i): NormalizedLine => {
+    const lineNumber = i + 1;
+    if (typeof row === "string") {
+      return row === "b"
+        ? { lineNumber, type: "basmallah", words: [] }
+        : { lineNumber, type: "surah_name", surahNumber: Number(row.slice(1)), words: [] };
     }
 
-    lines.push({
-      lineNumber: lines.length + 1,
-      words,
-    });
-  }
-
-  return lines;
-};
-
-const buildPageMeta = (
-  words: NormalizedWord[],
-  translationResourceId: number,
-) => {
-  const totalWordCount = words.filter((word) => word.charType === "word").length;
-  const translatedWordCount = words.filter(
-    (word) => word.charType === "word" && Boolean(word.translation),
-  ).length;
-
-  return {
-    totalWordCount,
-    translatedWordCount,
-    frenchWordCoverage:
-      totalWordCount === 0 ? 0 : translatedWordCount / totalWordCount,
-    usedFallbackWordByWord: words.some(
-      (word) => word.charType === "word" && word.translationSource === "qurano",
-    ),
-    translationResourceId,
-  };
-};
-
-const splitSourcePageBySurah = (sourcePage: NormalizedPage) => {
-  const segments: VerseTranslation[][] = [];
-  let currentSegment: VerseTranslation[] = [];
-  let currentSurahId: number | null = null;
-
-  for (const verse of sourcePage.verses) {
-    const surahId = getSurahIdFromVerseKey(verse.verseKey);
-
-    if (currentSurahId === null || surahId === currentSurahId) {
-      currentSegment.push(cloneVerse(verse));
-      currentSurahId = surahId;
-      continue;
-    }
-
-    if (currentSegment.length) {
-      segments.push(currentSegment);
-    }
-
-    currentSegment = [cloneVerse(verse)];
-    currentSurahId = surahId;
-  }
-
-  if (currentSegment.length) {
-    segments.push(currentSegment);
-  }
-
-  return segments;
-};
-
-export function buildReaderPagesFromSourcePages(sourcePages: NormalizedPage[]) {
-  const sortedPages = [...sourcePages].sort((left, right) => left.page - right.page);
-  const readerPages: NormalizedPage[] = [];
-
-  for (const sourcePage of sortedPages) {
-    const segments = splitSourcePageBySurah(sourcePage);
-
-    for (const segment of segments) {
-      const verseKeys = new Set(segment.map((verse) => verse.verseKey));
-      const lines = buildLinesForSegment(sourcePage, verseKeys);
-      const words = lines.flatMap((line) => line.words);
-
-      if (!lines.length || !segment.length) {
-        continue;
+    // Les nombres négatifs indiquent les lignes centrées de l'édition.
+    let remaining = Math.abs(row);
+    const words = [];
+    while (remaining > 0) {
+      const token = tokens[cursor++];
+      if (!token) throw new Error(`Page ${page} incomplète à la ligne ${lineNumber}.`);
+      remaining -= doublePositions.has(token.id) ? 2 : 1;
+      // Certains fragments tajweed omettent le signe de prosternation final.
+      let tajweedHtml = token.tajweedHtml;
+      if (tajweedHtml && token.arabic.includes("۩") && !tajweedHtml.includes("۩")) {
+        tajweedHtml += " ۩";
       }
-
-      readerPages.push({
-        page: readerPages.length + 1,
-        lines,
-        verses: segment,
-        meta: buildPageMeta(
-          words,
-          sourcePage.meta.translationResourceId,
-        ),
-      });
+      words.push({ ...token, tajweedHtml, pageNumber: page, lineNumber });
     }
-  }
+    if (remaining !== 0) throw new Error(`Coupure invalide à la ligne ${page}:${lineNumber}.`);
+    return { type: "ayah", lineNumber, centered: row < 0, words };
+  });
 
-  return readerPages;
+  if (cursor !== tokens.length) throw new Error(`Découpage incomplet de la page ${page}.`);
+  return {
+    ...source,
+    verses: source.verses.map((verse) => ({ ...verse, pageNumber: page })),
+    lines,
+  };
 }
 
 export function buildNavigationDataFromReaderPages(
   readerPages: NormalizedPage[],
   surahs: SurahNavigation[],
 ): QuranNavigationData {
+  const legacyPages: number[] = [];
   const verseToPage: Record<string, number> = {};
 
   for (const readerPage of readerPages) {
+    // L'ancien lecteur créait une page par sourate sur une même feuille.
+    const chapters = new Set(readerPage.verses.map((verse) => verse.verseKey.split(":")[0]));
+    chapters.forEach(() => legacyPages.push(readerPage.page));
     for (const verse of readerPage.verses) {
       if (!verseToPage[verse.verseKey]) {
         verseToPage[verse.verseKey] = readerPage.page;
@@ -150,6 +88,7 @@ export function buildNavigationDataFromReaderPages(
       endPage:
         verseToPage[`${surah.id}:${surah.versesCount}`] ?? surah.endPage,
     })),
+    legacyPages,
     verseToPage,
   };
 }

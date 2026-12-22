@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { ThemeToggle } from "@/components/ThemeToggle";
 import {
+  SITE_CONTACT_EMAIL,
   SITE_CREATION_YEAR,
-  SITE_LINKEDIN_URL,
   SITE_NAME,
   SITE_SOURCES,
 } from "@/lib/site";
@@ -19,9 +20,12 @@ export default function AboutPage() {
     <main className="min-h-screen px-3 pb-8 pt-5 sm:px-4">
       <div className="mx-auto flex w-full max-w-[46rem] flex-col gap-4">
         <section className="reader-surface about-hero rounded-[1.4rem] px-5 py-5 sm:px-6">
-          <p className="about-hero__eyebrow text-[0.72rem] uppercase tracking-[0.28em] text-ink-soft/75">
-            À propos
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="about-hero__eyebrow text-[0.72rem] uppercase tracking-[0.28em] text-ink-soft/75">
+              À propos
+            </p>
+            <ThemeToggle />
+          </div>
           <h1 className="mt-2 font-display text-4xl font-semibold text-foreground sm:text-[3.1rem]">
             {SITE_NAME}
           </h1>
@@ -94,14 +98,13 @@ export default function AboutPage() {
               Quran.com.
             </p>
             <p className="mt-2">
-              Le texte arabe, la pagination mushaf, les numéros de ligne, les
-              versets et le balisage tajweed proviennent de la source principale
-              Quran.com / Quran Foundation.
+              Le texte arabe et les indications de tajweed viennent de Quran.com.
+              Les lignes suivent le Mushaf Madani 1405 de la Quranic Universal
+              Library de Tarteel, indépendamment de la taille de l’écran.
             </p>
             <p className="mt-2">
-              Le mot-à-mot français peut utiliser un adapter de secours isolé
-              quand ce champ n’est pas disponible de manière fiable dans la
-              source principale.
+              Les traductions mot à mot proviennent de Quran.com ou de Qurano.
+              Touche un mot pour consulter sa traduction complète.
             </p>
           </div>
         </section>
@@ -116,12 +119,12 @@ export default function AboutPage() {
             </p>
             <p>
               Cette interface n’est pas affiliée officiellement à Quran
-              Foundation, Quran.com, Qurano ni aux auteurs des traductions.
+              Foundation, Quran.com, Tarteel, Qurano ni aux auteurs des traductions.
             </p>
             <p>
-              Aucune création de compte n’est requise. La page de lecture et le
-              niveau de zoom sont conservés localement dans le navigateur pour
-              améliorer la reprise de lecture.
+              Aucune création de compte n’est requise. Le navigateur conserve
+              localement la page de lecture, le zoom, l’affichage du français
+              et le choix du mode jour ou nuit.
             </p>
             <p>
               L’objectif est pédagogique et ergonomique : offrir une lecture
@@ -139,18 +142,15 @@ export default function AboutPage() {
             Contact
           </h2>
           <p className="mt-3 max-w-[40rem] text-sm leading-7 text-foreground/82">
-            Si tu veux signaler un problème, proposer une amélioration ou
-            discuter d’un projet proche, tu peux contacter le créateur via
-            LinkedIn.
+            Pour signaler un problème, proposer une amélioration ou discuter
+            d’un projet similaire, tu peux écrire au créateur du site.
           </p>
 
           <a
-            href={SITE_LINKEDIN_URL}
-            target="_blank"
-            rel="noreferrer"
+            href={`mailto:${SITE_CONTACT_EMAIL}`}
             className="about-pill about-pill--primary mt-5 inline-flex rounded-full border border-[rgba(166,132,76,0.18)] bg-[rgba(255,251,242,0.82)] px-4 py-2.5 text-sm font-medium text-foreground transition hover:border-accent/50 hover:text-accent"
           >
-            Contacter sur LinkedIn
+            Envoyer un e-mail
           </a>
         </section>
       </div>

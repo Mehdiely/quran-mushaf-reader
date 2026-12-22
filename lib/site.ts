@@ -3,8 +3,7 @@ export const SITE_SHORT_NAME = "Mushaf";
 export const SITE_DESCRIPTION =
   "Web app de lecture du Coran inspirée du mushaf, avec navigation par page, tajweed et traduction mot à mot en français.";
 export const SITE_CREATION_YEAR = 2026;
-export const SITE_LINKEDIN_URL =
-  "https://www.linkedin.com/in/mehdi-el-yousfi-07b59019b/";
+export const SITE_CONTACT_EMAIL = "elyousfimehdi21@gmail.com";
 
 export const SITE_SOURCES = [
   {
@@ -12,6 +11,12 @@ export const SITE_SOURCES = [
     href: "https://quran.com/",
     description:
       "Source principale du texte coranique, des versets, de la pagination mushaf, des lignes et des métadonnées générales.",
+  },
+  {
+    title: "Quranic Universal Library · Tarteel",
+    href: "https://qul.tarteel.ai/resources/mushaf-layout/kfgqpc-v1-layout-1405h-print",
+    description:
+      "Découpage des 604 pages, fins de ligne et titres du Mushaf Madani 1405 (KFGQPC V1).",
   },
   {
     title: "Quran Foundation API Docs",

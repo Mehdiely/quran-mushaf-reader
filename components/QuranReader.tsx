@@ -1,114 +1,23 @@
 "use client";
 
-import { startTransition, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSwipeable } from "react-swipeable";
-
 import { QuranPage, QuranPageSkeleton } from "@/components/QuranPage";
-import { ReaderToolbar } from "@/components/ReaderToolbar";
-import type {
-  NormalizedPage,
-  ReaderDisplayMode,
-  QuranNavigationData,
-  ReaderZoomPreset,
-} from "@/lib/quran-types";
+import { Chevron, ReaderToolbar } from "@/components/ReaderToolbar";
+import type { NormalizedPage, QuranNavigationData } from "@/lib/quran-types";
 import {
-  DEFAULT_ZOOM_INDEX,
   READER_DEFAULT_PAGE,
   READER_MAX_PAGE,
   READER_MIN_PAGE,
   READER_STORAGE_KEY,
 } from "@/lib/reader-config";
-
-const ZOOM_PRESETS: ReaderZoomPreset[] = [
-  {
-    index: 0,
-    label: "mushaf fin",
-    arabicFontSize: "1.34rem",
-    translationFontSize: "0.56rem",
-    verseTranslationSize: "0.9rem",
-    lineGap: "0.76rem",
-    wordGap: "0.22rem",
-    pagePadding: "0.98rem",
-    lineMinHeight: "3.7rem",
-    translationMinHeight: "1.28rem",
-  },
-  {
-    index: 1,
-    label: "compact",
-    arabicFontSize: "1.52rem",
-    translationFontSize: "0.6rem",
-    verseTranslationSize: "0.94rem",
-    lineGap: "0.88rem",
-    wordGap: "0.28rem",
-    pagePadding: "1.06rem",
-    lineMinHeight: "4.05rem",
-    translationMinHeight: "1.42rem",
-  },
-  {
-    index: 2,
-    label: "souple",
-    arabicFontSize: "1.72rem",
-    translationFontSize: "0.64rem",
-    verseTranslationSize: "0.98rem",
-    lineGap: "0.98rem",
-    wordGap: "0.34rem",
-    pagePadding: "1.14rem",
-    lineMinHeight: "4.42rem",
-    translationMinHeight: "1.56rem",
-  },
-  {
-    index: 3,
-    label: "équilibré",
-    arabicFontSize: "1.92rem",
-    translationFontSize: "0.68rem",
-    verseTranslationSize: "1rem",
-    lineGap: "1.08rem",
-    wordGap: "0.4rem",
-    pagePadding: "1.22rem",
-    lineMinHeight: "4.8rem",
-    translationMinHeight: "1.72rem",
-  },
-  {
-    index: 4,
-    label: "lecture",
-    arabicFontSize: "2.12rem",
-    translationFontSize: "0.74rem",
-    verseTranslationSize: "1.04rem",
-    lineGap: "1.2rem",
-    wordGap: "0.48rem",
-    pagePadding: "1.32rem",
-    lineMinHeight: "5.18rem",
-    translationMinHeight: "1.92rem",
-  },
-  {
-    index: 5,
-    label: "ample",
-    arabicFontSize: "2.38rem",
-    translationFontSize: "0.8rem",
-    verseTranslationSize: "1.08rem",
-    lineGap: "1.35rem",
-    wordGap: "0.56rem",
-    pagePadding: "1.46rem",
-    lineMinHeight: "5.65rem",
-    translationMinHeight: "2.12rem",
-  },
-  {
-    index: 6,
-    label: "très ample",
-    arabicFontSize: "2.62rem",
-    translationFontSize: "0.86rem",
-    verseTranslationSize: "1.12rem",
-    lineGap: "1.52rem",
-    wordGap: "0.66rem",
-    pagePadding: "1.58rem",
-    lineMinHeight: "6.1rem",
-    translationMinHeight: "2.32rem",
-  },
-];
+import { hizbStarts } from "@/data/madani-1405.json";
 
 type ReaderStorage = {
   page?: number;
-  zoomIndex?: number;
+  edition?: string;
+  zoom?: number;
+  hideFrench?: boolean;
 };
 
 type QuranReaderProps = {
@@ -119,9 +28,6 @@ type QuranReaderProps = {
 const clampPage = (page: number, maxPage: number) =>
   Math.min(maxPage, Math.max(READER_MIN_PAGE, page));
 
-const clampZoomIndex = (value: number) =>
-  Math.min(ZOOM_PRESETS.length - 1, Math.max(0, value));
-
 const readStorage = (): ReaderStorage => {
   try {
     const rawValue = window.localStorage.getItem(READER_STORAGE_KEY);
@@ -130,7 +36,7 @@ const readStorage = (): ReaderStorage => {
       return {};
     }
 
-    return JSON.parse(rawValue) as ReaderStorage;
+    return (JSON.parse(rawValue) as ReaderStorage | null) ?? {};
   } catch {
     return {};
   }
@@ -144,9 +50,9 @@ const writeStorage = (value: ReaderStorage) => {
   }
 };
 
-async function requestPage(page: number) {
+async function requestPage(page: number, signal: AbortSignal) {
   const response = await fetch(`/api/pages/${page}`, {
-    method: "GET",
+    signal,
     cache: "no-store",
   });
 
@@ -167,419 +73,189 @@ export function QuranReader({
   initialPageData,
   navigationData,
 }: QuranReaderProps) {
-  const [displayMode, setDisplayMode] = useState<ReaderDisplayMode>("classic");
-  const totalPages = navigationData?.totalPages ?? READER_MAX_PAGE;
-  const [selectedPage, setSelectedPage] = useState(
-    initialPageData?.page ?? READER_DEFAULT_PAGE,
-  );
-  const [pageData, setPageData] = useState<NormalizedPage | null>(
-    initialPageData,
-  );
-  const [zoomIndex, setZoomIndex] = useState(DEFAULT_ZOOM_INDEX);
-  const [isFetching, setIsFetching] = useState(!initialPageData);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [retryTick, setRetryTick] = useState(0);
-  const [motionDirection, setMotionDirection] = useState<"next" | "prev">(
-    "next",
-  );
-  const [hasHydrated, setHasHydrated] = useState(false);
-  const [isToolbarVisible, setIsToolbarVisible] = useState(true);
-  const [pendingVerseKey, setPendingVerseKey] = useState<string | null>(null);
-  const [currentVerseKey, setCurrentVerseKey] = useState<string | null>(
-    initialPageData?.verses[0]?.verseKey ?? null,
-  );
-
-  const zoom = ZOOM_PRESETS[clampZoomIndex(zoomIndex)];
-  const hasPageData = pageData !== null;
-  const loadedPage = pageData?.page ?? null;
-  const visiblePage = pageData?.page ?? selectedPage;
-  const motionClass =
-    motionDirection === "next" ? "reader-enter-next" : "reader-enter-prev";
+  const totalPages = Math.min(navigationData?.totalPages ?? 604, READER_MAX_PAGE);
+  const [page, setPage] = useState(initialPageData?.page ?? READER_DEFAULT_PAGE);
+  const [loaded, setLoaded] = useState(initialPageData);
+  const [error, setError] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
+  const [ready, setReady] = useState(false);
+  const [zoom, setZoom] = useState(100);
+  const [hideFrench, setHideFrench] = useState(false);
+  const [target, setTarget] = useState<string | null>(null);
+  const jumpPosition = useRef<{ key: string; top: number } | null>(null);
+  const [visibleVerse, setVisibleVerse] = useState<string | null>(null);
+  const data = loaded?.page === page ? loaded : null;
+  const currentVerse = visibleVerse ?? data?.verses[0]?.verseKey ?? null;
+  const [chapterId, verse] = (currentVerse ?? "1:1").split(":").map(Number);
+  const verseIndex = (navigationData?.surahs ?? [])
+    .filter((chapter) => chapter.id < chapterId)
+    .reduce((n, chapter) => n + chapter.versesCount, verse);
+  const hizb = hizbStarts.filter((start) => start <= verseIndex).length;
 
   useEffect(() => {
-    const storedState = readStorage();
-    const frame = window.requestAnimationFrame(() => {
-      if (typeof storedState.zoomIndex === "number") {
-        setZoomIndex(clampZoomIndex(storedState.zoomIndex));
-      }
-
-      if (typeof storedState.page === "number") {
-        const storedPage = clampPage(storedState.page, totalPages);
-        const initialPage = initialPageData?.page ?? READER_DEFAULT_PAGE;
-
-        if (storedPage !== initialPage) {
-          setMotionDirection(storedPage > initialPage ? "next" : "prev");
-          setErrorMessage(null);
-          setIsFetching(true);
-          startTransition(() => {
-            setSelectedPage(storedPage);
-          });
+    const saved = readStorage();
+    const frame = requestAnimationFrame(() => {
+      if (saved.page && Number.isInteger(saved.page)) {
+        const migrated = saved.edition === "1405" ? saved.page : navigationData?.legacyPages?.[saved.page - 1];
+        setPage(clampPage(migrated ?? saved.page, totalPages));
+        if (saved.edition !== "1405" && migrated && navigationData) {
+          const index = saved.page - 1;
+          const part = index - navigationData.legacyPages.indexOf(migrated);
+          const starts = navigationData.surahs.filter((s) => s.startPage === migrated);
+          const offset = navigationData.legacyPages.lastIndexOf(migrated)
+            - navigationData.legacyPages.indexOf(migrated) + 1 - starts.length;
+          const chapter = starts[part - offset];
+          if (part > 0 && chapter) setTarget(`${chapter.id}:1`);
         }
       }
-
-      setHasHydrated(true);
+      if (typeof saved.zoom === "number" && saved.zoom >= 85 && saved.zoom <= 175) {
+        setZoom(saved.zoom);
+      }
+      setHideFrench(saved.hideFrench === true);
+      setReady(true);
     });
-
-    return () => {
-      window.cancelAnimationFrame(frame);
-    };
-  }, [initialPageData?.page, totalPages]);
+    return () => cancelAnimationFrame(frame);
+  }, [navigationData, totalPages]);
 
   useEffect(() => {
-    if (!hasHydrated) {
-      return;
-    }
-
-    writeStorage({
-      page: pageData?.page ?? READER_DEFAULT_PAGE,
-      zoomIndex,
-    });
-  }, [hasHydrated, pageData?.page, zoomIndex]);
+    if (ready && data) writeStorage({ page, edition: "1405", zoom, hideFrench });
+  }, [ready, page, data, zoom, hideFrench]);
 
   useEffect(() => {
-    const shouldFetch = !hasPageData || loadedPage !== selectedPage;
-
-    if (!shouldFetch) {
-      return;
-    }
-
+    if (data || !ready) return;
     const controller = new AbortController();
-
-    requestPage(selectedPage)
-      .then((nextPage) => {
-        if (controller.signal.aborted) {
-          return;
-        }
-
-        setPageData(nextPage);
+    requestPage(page, controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setLoaded(result);
       })
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) {
-          return;
-        }
-
-        setErrorMessage(
-          error instanceof Error
-            ? error.message
-            : "Une erreur inconnue est survenue.",
-        );
-      })
-      .finally(() => {
+      .catch((reason: unknown) => {
         if (!controller.signal.aborted) {
-          setIsFetching(false);
+          setError(reason instanceof Error ? reason.message : "Page indisponible.");
         }
       });
+    return () => controller.abort();
+  }, [page, data, ready, retry]);
 
+  useEffect(() => {
+    if (!data) return;
+    const nodes = Array.from(document.querySelectorAll<HTMLElement>(".mushaf-word[data-verse-key]"));
+    let frame = 0;
+    function update() {
+      // En bas de page, le navigateur ne peut pas toujours aligner le verset
+      // sur le haut. Garder la cible tant que le lecteur n'a pas défilé.
+      const jump = jumpPosition.current;
+      if (jump && Math.abs(window.scrollY - jump.top) <= 1) {
+        setVisibleVerse(jump.key);
+        frame = 0;
+        return;
+      }
+      jumpPosition.current = null;
+      const first = nodes.find((node) => node.getBoundingClientRect().bottom > 90);
+      setVisibleVerse(first?.dataset.verseKey ?? nodes.at(-1)?.dataset.verseKey ?? null);
+      frame = 0;
+    }
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(update);
+    }
+    schedule();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
     return () => {
-      controller.abort();
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
     };
-  }, [hasPageData, loadedPage, retryTick, selectedPage]);
+  }, [data, zoom]);
 
   useEffect(() => {
-    if (!loadedPage) {
-      return;
-    }
-
-    const neighbors = [loadedPage - 1, loadedPage + 1].filter(
-      (page) => page >= READER_MIN_PAGE && page <= totalPages,
-    );
-
-    neighbors.forEach((page) => {
-      void fetch(`/api/pages/${page}`);
-    });
-  }, [loadedPage, totalPages]);
-
-  useEffect(() => {
-    if (!pendingVerseKey || !pageData) {
-      return;
-    }
-
-    const pageContainsVerse = pageData.lines.some((line) =>
-      line.words.some((word) => word.verseKey === pendingVerseKey),
-    );
-
-    if (!pageContainsVerse) {
-      return;
-    }
-
-    const frame = window.requestAnimationFrame(() => {
-      const selector = `[data-verse-key="${pendingVerseKey}"]`;
-      const target = document.querySelector<HTMLElement>(selector);
-
-      if (target) {
-        const targetTop =
-          window.scrollY + target.getBoundingClientRect().top - 148;
-
-        window.scrollTo({
-          top: Math.max(0, targetTop),
-          behavior: "smooth",
+    if (!data || !target) return;
+    const frame = requestAnimationFrame(() => {
+      const word = document.querySelector<HTMLElement>(`.mushaf-word[data-verse-key="${target}"]`);
+      if (word) {
+        const [chapter, number] = target.split(":");
+        const heading = document.querySelector<HTMLElement>(`[data-chapter="${chapter}"]`);
+        const first = target === data.verses[0].verseKey;
+        if (!first) {
+          const anchor = number === "1" && heading ? heading : word;
+          anchor.scrollIntoView({ block: "start", inline: "nearest", behavior: "instant" });
+        }
+        word.focus({ preventScroll: true });
+        document.querySelectorAll<HTMLElement>(`[data-verse-key="${target}"]`).forEach((node) => {
+          node.animate(
+            [{ backgroundColor: "var(--reader-hint)" }, { backgroundColor: "transparent" }],
+            { duration: 2200, easing: "ease-in" },
+          );
         });
+        jumpPosition.current = { key: target, top: window.scrollY };
+        setVisibleVerse(target);
       }
-
-      setPendingVerseKey(null);
+      setTarget(null);
     });
+    return () => cancelAnimationFrame(frame);
+  }, [data, target]);
 
-    return () => {
-      window.cancelAnimationFrame(frame);
-    };
-  }, [pageData, pendingVerseKey]);
-
-  useEffect(() => {
-    if (!pageData?.verses.length) {
-      const frameId = window.requestAnimationFrame(() => {
-        setCurrentVerseKey(null);
-      });
-
-      return () => {
-        window.cancelAnimationFrame(frameId);
-      };
-    }
-
-    let frameId = 0;
-    const toolbarOffset = 126;
-
-    const updateCurrentVerse = () => {
-      const verseNodes = Array.from(
-        document.querySelectorAll<HTMLElement>("[data-verse-key]"),
-      );
-      const seenVerseKeys = new Set<string>();
-      let firstBelowViewport: { verseKey: string; top: number } | null = null;
-      let lastAboveViewport: { verseKey: string; top: number } | null = null;
-
-      for (const node of verseNodes) {
-        const verseKey = node.dataset.verseKey;
-
-        if (!verseKey || seenVerseKeys.has(verseKey)) {
-          continue;
-        }
-
-        seenVerseKeys.add(verseKey);
-
-        const top = node.getBoundingClientRect().top;
-
-        if (top >= toolbarOffset) {
-          if (!firstBelowViewport || top < firstBelowViewport.top) {
-            firstBelowViewport = { verseKey, top };
-          }
-        } else if (!lastAboveViewport || top > lastAboveViewport.top) {
-          lastAboveViewport = { verseKey, top };
-        }
-      }
-
-      const nextVerseKey =
-        firstBelowViewport?.verseKey ??
-        lastAboveViewport?.verseKey ??
-        pageData.verses[0]?.verseKey ??
-        null;
-
-      setCurrentVerseKey((current) =>
-        current === nextVerseKey ? current : nextVerseKey,
-      );
-      frameId = 0;
-    };
-
-    const handleViewportChange = () => {
-      if (frameId !== 0) {
-        return;
-      }
-
-      frameId = window.requestAnimationFrame(updateCurrentVerse);
-    };
-
-    handleViewportChange();
-    window.addEventListener("scroll", handleViewportChange, { passive: true });
-    window.addEventListener("resize", handleViewportChange);
-
-    return () => {
-      window.removeEventListener("scroll", handleViewportChange);
-      window.removeEventListener("resize", handleViewportChange);
-
-      if (frameId !== 0) {
-        window.cancelAnimationFrame(frameId);
-      }
-    };
-  }, [pageData]);
-
-  useEffect(() => {
-    let lastScrollY = window.scrollY;
-    let frameId = 0;
-
-    const updateToolbarVisibility = () => {
-      const currentScrollY = window.scrollY;
-      const scrollDelta = currentScrollY - lastScrollY;
-
-      if (currentScrollY <= 36) {
-        setIsToolbarVisible(true);
-      } else if (scrollDelta >= 10) {
-        setIsToolbarVisible(false);
-      } else if (scrollDelta <= -10) {
-        setIsToolbarVisible(true);
-      }
-
-      lastScrollY = currentScrollY;
-      frameId = 0;
-    };
-
-    const handleScroll = () => {
-      if (frameId !== 0) {
-        return;
-      }
-
-      frameId = window.requestAnimationFrame(updateToolbarVisibility);
-    };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-
-      if (frameId !== 0) {
-        window.cancelAnimationFrame(frameId);
-      }
-    };
-  }, []);
+  function goTo(next: number, verseKey: string | null = null) {
+    if (next < READER_MIN_PAGE || next > totalPages) return;
+    setError(null);
+    jumpPosition.current = null;
+    setVisibleVerse(null);
+    setTarget(verseKey);
+    setPage(next);
+    window.scrollTo({ top: 0, behavior: "instant" });
+    document.querySelector(".sheet-scroll")?.scrollTo({ left: 0, behavior: "instant" });
+  }
 
   const handlers = useSwipeable({
-    delta: 20,
-    preventScrollOnSwipe: true,
-    trackTouch: true,
-    onSwipedLeft: () => {
-      if (selectedPage < totalPages) {
-        setMotionDirection("next");
-        setErrorMessage(null);
-        setIsFetching(true);
-        startTransition(() => {
-          setSelectedPage(selectedPage + 1);
-        });
-      }
-    },
-    onSwipedRight: () => {
-      if (selectedPage > READER_MIN_PAGE) {
-        setMotionDirection("prev");
-        setErrorMessage(null);
-        setIsFetching(true);
-        startTransition(() => {
-          setSelectedPage(selectedPage - 1);
-        });
-      }
-    },
+    delta: 45,
+    onSwipedLeft: () => { if (zoom <= 100) goTo(page + 1); },
+    onSwipedRight: () => { if (zoom <= 100) goTo(page - 1); },
   });
 
-  const summaryLabel = pageData
-    ? pageData.meta.frenchWordCoverage === 1
-      ? null
-      : `Couverture mot-à-mot française: ${Math.round(
-          pageData.meta.frenchWordCoverage * 100,
-        )}%`
-    : null;
-
-  const goToPage = (
-    targetPage: number,
-    options?: {
-      verseKey?: string | null;
-    },
-  ) => {
-    const nextPage = clampPage(targetPage, totalPages);
-    const nextVerseKey = options?.verseKey ?? null;
-
-    if (nextPage === selectedPage) {
-      setPendingVerseKey(nextVerseKey);
-
-      if (!nextVerseKey) {
-        window.scrollTo({
-          top: 0,
-          behavior: "smooth",
-        });
-      }
-
-      return;
-    }
-
-    setMotionDirection(nextPage > selectedPage ? "next" : "prev");
-    setErrorMessage(null);
-    setIsFetching(true);
-    setPendingVerseKey(nextVerseKey);
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
-    startTransition(() => {
-      setSelectedPage(nextPage);
-    });
-  };
-
   return (
-    <main className="min-h-screen pb-10">
+    <main className="reading-view">
       <ReaderToolbar
-        page={selectedPage}
+        page={page}
         totalPages={totalPages}
-        displayMode={displayMode}
-        canGoPrevious={selectedPage > READER_MIN_PAGE}
-        canGoNext={selectedPage < totalPages}
-        canZoomOut={zoom.index > 0}
-        canZoomIn={zoom.index < ZOOM_PRESETS.length - 1}
-        isFetching={isFetching}
-        isVisible={isToolbarVisible}
         navigationData={navigationData}
-        currentVerseKey={currentVerseKey}
-        onPrevious={() => goToPage(selectedPage - 1)}
-        onNext={() => goToPage(selectedPage + 1)}
-        onZoomOut={() => setZoomIndex((current) => clampZoomIndex(current - 1))}
-        onZoomIn={() => setZoomIndex((current) => clampZoomIndex(current + 1))}
-        onZoomReset={() => setZoomIndex(DEFAULT_ZOOM_INDEX)}
-        onDisplayModeChange={setDisplayMode}
-        onJumpToPage={(page) => goToPage(page)}
-        onJumpToVerse={(verseKey) => {
-          const targetPage = navigationData?.verseToPage[verseKey];
-
-          if (!targetPage) {
-            return;
-          }
-
-          goToPage(targetPage, { verseKey });
+        currentVerseKey={currentVerse}
+        hizb={hizb}
+        zoom={zoom / 100}
+        onZoom={setZoom}
+        hideFrench={hideFrench}
+        onHideFrench={setHideFrench}
+        onJumpToPage={goTo}
+        onJumpToVerse={(key) => {
+          const destination = navigationData?.verseToPage[key];
+          if (destination) goTo(destination, key);
         }}
       />
-
-      <div className="mushaf-reader-shell mx-auto mt-3 w-full max-w-[34rem] px-3 sm:px-4">
-        {errorMessage ? (
-          <div className="mb-4 rounded-[1.4rem] border border-danger/20 bg-[#fff7f5] px-4 py-4 text-danger shadow-sm">
-            <p className="font-display text-2xl font-semibold">
-              Impossible de charger la page {selectedPage}
-            </p>
-            <p className="mt-1 text-sm leading-6 text-danger/85">{errorMessage}</p>
-            <button
-              type="button"
-              onClick={() => {
-                setErrorMessage(null);
-                setIsFetching(true);
-                setRetryTick((value) => value + 1);
-              }}
-              className="mt-3 rounded-full border border-danger/25 bg-white px-4 py-2 text-sm font-medium text-danger transition hover:bg-danger hover:text-white"
-            >
-              Réessayer
-            </button>
-          </div>
-        ) : null}
-
-        {summaryLabel ? (
-          <p className="mb-4 text-center text-sm text-ink-soft">{summaryLabel}</p>
-        ) : null}
-
-        <div {...handlers}>
-          {pageData ? (
+      <div className="reader-stage">
+        <div {...handlers} className="reader-leaf">
+          {error ? (
+            <div className="reading-error" role="alert">
+              <h2>Impossible de charger la page {page}</h2>
+              <p>{error}</p>
+              <button onClick={() => { setError(null); setRetry(retry + 1); }}>Réessayer</button>
+            </div>
+          ) : data ? (
             <QuranPage
-              pageData={pageData}
-              displayMode={displayMode}
-              zoom={zoom}
-              isFetching={isFetching && visiblePage !== selectedPage}
-              motionClass={motionClass}
-              pageFontFamily={null}
-              useQcfGlyphs={false}
+              key={page}
+              pageData={data}
+              surahs={navigationData?.surahs ?? []}
+              zoom={zoom / 100}
+              hideFrench={hideFrench}
             />
-          ) : (
-            <QuranPageSkeleton zoom={zoom} />
-          )}
+          ) : <QuranPageSkeleton />}
         </div>
+        <nav className="page-turn" aria-label="Pagination">
+          <button type="button" aria-label="Page précédente" disabled={page <= READER_MIN_PAGE} onClick={() => goTo(page - 1)}>
+            <Chevron direction="left" />
+          </button>
+          <span aria-live="polite">Page {page} <span>/ {totalPages}</span></span>
+          <button type="button" aria-label="Page suivante" disabled={page >= totalPages} onClick={() => goTo(page + 1)}>
+            <Chevron direction="right" />
+          </button>
+        </nav>
       </div>
     </main>
   );

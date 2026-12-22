@@ -9,9 +9,9 @@ export async function GET(
   context: { params: Promise<{ page: string }> },
 ) {
   const { page: rawPage } = await context.params;
-  const page = Number.parseInt(rawPage, 10);
+  const page = Number(rawPage);
 
-  if (!Number.isInteger(page)) {
+  if (!/^\d+$/.test(rawPage) || !Number.isInteger(page) || page < 1 || page > 604) {
     return NextResponse.json(
       { error: "Le numéro de page est invalide." },
       { status: 400 },
@@ -37,7 +37,7 @@ export async function GET(
       {
         error:
           status === 502
-            ? "La source distante n’a pas répondu correctement. Réessaie dans un instant."
+            ? "Cette page ne peut pas être affichée pour le moment. Réessaie dans un instant."
             : message,
       },
       { status },
