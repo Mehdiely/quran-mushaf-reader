@@ -26,18 +26,15 @@
   --accent-soft: #d6b060;
   --success: #365d48;
   --danger: #8f493d;
-  --tajweed-ham-wasl: #8f8f8f;
-  --tajweed-laam-shamsiyah: #b06d12;
-  --tajweed-madd: #2857c5;
-  --tajweed-madd-permissible: #1f7ea8;
-  --tajweed-madd-necessary: #2142a8;
-  --tajweed-madd-obligatory: #146c97;
-  --tajweed-ghunnah: #2f8a45;
-  --tajweed-ikhfa: #bf3a2c;
-  --tajweed-iqlab: #8f4db5;
-  --tajweed-qalqalah: #c35616;
-  --tajweed-idgham: #0f7f6c;
-  --tajweed-silent: #6f6f6f;
+  /* Palette Madani de Tarteel, assombrie sur le papier clair. */
+  --tajweed-madd-necessary: #890105;
+  --tajweed-madd-obligatory: #d3057f;
+  --tajweed-madd-permissible: #d45d0b;
+  --tajweed-madd: #ac7c12;
+  --tajweed-ghunnah: #008943;
+  --tajweed-qalqalah: #008ec8;
+  --tajweed-tafkhim: #006691;
+  --tajweed-silent: #888888;
 }
 
 :root[data-theme="dark"] {
@@ -54,18 +51,14 @@
   --accent-soft: #bb995d;
   --success: #89d8b0;
   --danger: #ffb6a8;
-  --tajweed-ham-wasl: #b1bbc6;
-  --tajweed-laam-shamsiyah: #edc567;
-  --tajweed-madd: #8bb9ff;
-  --tajweed-madd-permissible: #78d6ed;
-  --tajweed-madd-necessary: #9daaff;
-  --tajweed-madd-obligatory: #66c1ee;
-  --tajweed-ghunnah: #81da91;
-  --tajweed-ikhfa: #ff897f;
-  --tajweed-iqlab: #d7a4fb;
-  --tajweed-qalqalah: #ffa468;
-  --tajweed-idgham: #5bd8c0;
-  --tajweed-silent: #939fae;
+  --tajweed-madd-necessary: #e34747;
+  --tajweed-madd-obligatory: #eb4fab;
+  --tajweed-madd-permissible: #e47933;
+  --tajweed-madd: #bb8c2f;
+  --tajweed-ghunnah: #57bc78;
+  --tajweed-qalqalah: #78ccfa;
+  --tajweed-tafkhim: #3a86c2;
+  --tajweed-silent: #b4b4b4;
 }
 
 @theme inline {
@@ -185,72 +178,6 @@ button {
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   white-space: nowrap;
-}
-
-.mushaf-arabic--tajweed .tajweed-rule {
-  display: inline;
-}
-
-/* L'API expose les classes tajweed mais pas une palette CSS officielle prête à l'emploi.
-   On applique ici une palette proche des mushafs tajweed courants, facilement ajustable. */
-.mushaf-arabic--tajweed .tajweed-ham_wasl {
-  color: var(--tajweed-ham-wasl);
-}
-
-.mushaf-arabic--tajweed .tajweed-laam_shamsiyah {
-  color: var(--tajweed-laam-shamsiyah);
-}
-
-.mushaf-arabic--tajweed .tajweed-madda_normal {
-  color: var(--tajweed-madd);
-}
-
-.mushaf-arabic--tajweed .tajweed-madda_permissible {
-  color: var(--tajweed-madd-permissible);
-}
-
-.mushaf-arabic--tajweed .tajweed-madda_necessary {
-  color: var(--tajweed-madd-necessary);
-}
-
-.mushaf-arabic--tajweed .tajweed-madda_obligatory_monfasel,
-.mushaf-arabic--tajweed .tajweed-madda_obligatory_mottasel,
-.mushaf-arabic--tajweed .tajweed-madda_obligatory {
-  color: var(--tajweed-madd-obligatory);
-}
-
-.mushaf-arabic--tajweed .tajweed-ghunnah,
-.mushaf-arabic--tajweed .tajweed-idgham_ghunnah,
-.mushaf-arabic--tajweed .tajweed-idgham_shafawi {
-  color: var(--tajweed-ghunnah);
-}
-
-.mushaf-arabic--tajweed .tajweed-ikhafa,
-.mushaf-arabic--tajweed .tajweed-ikhafa_shafawi,
-.mushaf-arabic--tajweed .tajweed-ikhfa,
-.mushaf-arabic--tajweed .tajweed-ikhfa_shafawi {
-  color: var(--tajweed-ikhfa);
-}
-
-.mushaf-arabic--tajweed .tajweed-iqlab {
-  color: var(--tajweed-iqlab);
-}
-
-.mushaf-arabic--tajweed .tajweed-qalaqah,
-.mushaf-arabic--tajweed .tajweed-qalqalah {
-  color: var(--tajweed-qalqalah);
-}
-
-.mushaf-arabic--tajweed .tajweed-idgham_wo_ghunnah,
-.mushaf-arabic--tajweed .tajweed-idgham_no_ghunnah,
-.mushaf-arabic--tajweed .tajweed-idgham_mutajanisayn,
-.mushaf-arabic--tajweed .tajweed-idgham_mutaqaribayn {
-  color: var(--tajweed-idgham);
-}
-
-.mushaf-arabic--tajweed .tajweed-slnt,
-.mushaf-arabic--tajweed .tajweed-silent {
-  color: var(--tajweed-silent);
 }
 
 .reader-footer-card {

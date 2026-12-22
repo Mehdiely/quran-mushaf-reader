@@ -2,6 +2,8 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { QuranLine } from "@/components/QuranLine";
+import { TajweedText } from "@/components/QuranWord";
+import { BASMALA } from "@/lib/tajweed";
 import type { NormalizedPage, NormalizedWord, SurahNavigation } from "@/lib/quran-types";
 
 type QuranPageProps = {
@@ -108,7 +110,7 @@ export function QuranPage({ pageData, surahs, zoom, hideFrench }: QuranPageProps
             if (line.type === "basmallah") {
               return (
                 <div key={line.lineNumber} data-line-number={line.lineNumber} className="basmala">
-                  <span lang="ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</span>
+                  <span lang="ar"><TajweedText segments={BASMALA} /></span>
                   <span dir="ltr" className="basmala-fr">
                     Au nom d&apos;Allah, le Tout Miséricordieux, le Très Miséricordieux
                   </span>

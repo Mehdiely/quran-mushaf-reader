@@ -1,4 +1,13 @@
 import type { NormalizedWord } from "@/lib/quran-types";
+import { tajweedSegments, type TajweedSegment } from "@/lib/tajweed";
+
+export function TajweedText({ segments }: { segments: TajweedSegment[] }) {
+  return segments.map(({ text, tone }, index) =>
+    tone ? (
+      <span key={index} style={{ color: `var(--tajweed-${tone})` }}>{text}</span>
+    ) : text,
+  );
+}
 
 type QuranWordProps = {
   word: NormalizedWord;
@@ -28,15 +37,9 @@ export function QuranWord({ word, active, onSelect }: QuranWordProps) {
       disabled={!word.translation}
       onClick={(event) => onSelect(event.currentTarget)}
     >
-      {word.tajweedHtml ? (
-        <span
-          lang="ar"
-          className="word-ink mushaf-arabic mushaf-arabic--tajweed"
-          dangerouslySetInnerHTML={{ __html: word.tajweedHtml }}
-        />
-      ) : (
-        <span lang="ar" className="word-ink mushaf-arabic">{word.arabic}</span>
-      )}
+      <span lang="ar" className="word-ink mushaf-arabic">
+        <TajweedText segments={tajweedSegments(word.arabic, word.tajweedHtml)} />
+      </span>
       {word.translation && (
         <span className="word-gloss" dir="ltr">
           <span>{word.translation}</span>

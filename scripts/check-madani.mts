@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { readLocalNavigationData, readLocalSourcePage } from "../lib/quran-local.ts";
 import { madaniPage } from "../lib/reader-pages.ts";
+import { BASMALA, TAJWEED_LEGEND_ITEMS, tajweedSegments } from "../lib/tajweed.ts";
 
+assert.equal(BASMALA.map((part) => part.text).join(""), "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ");
+const tones = new Set<string>();
 const navigation = await readLocalNavigationData();
 assert.ok(navigation);
 assert.equal(navigation.totalPages, 604);
@@ -42,6 +45,24 @@ for (let page = 1; page <= 604; page++) {
         position = 1;
       } else {
         assert.ok(word.translation, word.id);
+        const parts = tajweedSegments(word.arabic, word.tajweedHtml);
+        const text = parts.map((part) => part.text).join("");
+        const original = word.tajweedHtml?.replace(/<[^>]+>/g, "") ?? word.arabic;
+        // Le fragment de 32:3:3 contient « &gt; » : retour au mot arabe brut.
+        assert.equal(text, word.id === "32:3:3:word" ? word.arabic : original, word.id);
+        for (const part of parts) {
+          if (part.tone) tones.add(part.tone);
+        }
+        if (word.id === "2:234:3:word") {
+          assert.equal(parts.find((part) => part.tone === "ghunnah")?.text, "ن");
+        }
+        if (word.id === "2:235:8:word") {
+          assert.equal(parts.find((part) => part.text.includes("خ"))?.tone, "tafkhim");
+          assert.equal(parts.find((part) => part.text.includes("ط"))?.tone, "qalqalah");
+        }
+        if (word.id === "2:235:29:word") {
+          assert.equal(parts.find((part) => part.text.includes("ق"))?.tone, "qalqalah");
+        }
         translated++;
       }
     }
@@ -58,6 +79,10 @@ for (let page = 1; page <= 604; page++) {
 assert.equal(verse, 6236);
 assert.equal(rows, 9046);
 assert.equal(translated, 77429);
+assert.deepEqual(tones, new Set(TAJWEED_LEGEND_ITEMS.map((item) => item.id)));
+assert.equal(tajweedSegments("رَ", null)[0].tone, "tafkhim");
+assert.equal(tajweedSegments("رِ", null)[0].tone, undefined);
+assert.equal(tajweedSegments("فِرْعَوْنَ", null).some((part) => part.tone), false);
 assert.deepEqual(headers, Array.from({ length: 114 }, (_, i) => i + 1));
 assert.deepEqual(basmalas, headers.filter((s) => s !== 1 && s !== 9));
 console.log(`604 pages Madani : ${rows} lignes, ${verse} versets, ${translated} traductions mot à mot.`);
